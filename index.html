@@ -132,7 +132,6 @@ align-items:center;justify-content:center;color:transparent;font-size:.85rem}
 .chip{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;padding:3px 9px;
 font-size:.85rem;font-weight:900;border:1.5px solid var(--line);background:var(--panel);min-height:26px}
 .chip.obs{background:#fff4e0;border-color:var(--sand);color:#6d4c00}
-.chip.rev{background:var(--coral);border-color:var(--coral);color:#fff}
 .chip.mine{background:var(--teal);border-color:var(--teal);color:#fff}
 @media(prefers-color-scheme:dark){.chip.obs{background:#3a2f10;color:#ffe1a1}}
 .lbl2{font-size:.8rem;color:var(--muted);font-weight:700;margin-top:9px}
@@ -187,10 +186,10 @@ padding:18px 34px;box-shadow:0 14px 44px rgba(0,0,0,.4);text-align:center;letter
 var BOT_NAMES=["哞哞","浪花","珊瑚","海星","貝殼","椰子","阿潮","泡泡","飛魚","海龜"];
 var COLORS=["#e4572e","#0e7c86","#f2b544","#7b5ea7","#2e7d32"];
 var PEER_PREFIX="kuang-niu-chong-lang-";
-var DIFFS=[{id:"easy",label:"簡單",desc:"幾乎不記開局公開的障礙牌，出牌大多隨機，常常自己撞上別人的障礙。"},
-{id:"normal",label:"中等",desc:"記得一部分公開障礙牌，時間越久越可能忘記，會避開記得的危險浪高。"},
-{id:"hard",label:"困難",desc:"記住大部分公開障礙牌，避開危險浪高，還會把浪高推到讓下家難受的位置。"},
-{id:"expert",label:"專家",desc:"完整記住公開障礙牌，推測秘密障礙的可能範圍，精算方向翻轉與結束時機。"}];
+var DIFFS=[{id:"easy",label:"簡單",desc:"幾乎不記開局公開展示、命中時喊出的障礙牌，出牌大多隨機，常常自己撞上別人的障礙。"},
+{id:"normal",label:"中等",desc:"記得一部分公開展示、命中過的障礙牌，時間越久越可能忘記，會避開記得的危險浪高。"},
+{id:"hard",label:"困難",desc:"記住大部分公開展示、命中過的障礙牌，避開危險浪高，還會把浪高推到讓下家難受的位置。"},
+{id:"expert",label:"專家",desc:"完整記住公開展示、命中過的障礙牌，推測秘密障礙的可能範圍，精算方向翻轉與結束時機。"}];
 function diffOf(id){for(var i=0;i<DIFFS.length;i++)if(DIFFS[i].id===id)return DIFFS[i];return DIFFS[1];}
 function diffLabel(v){return diffOf(v&&v.settings?v.settings.botDifficulty:"normal").label;}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
@@ -218,7 +217,7 @@ function newHostState(settings){
     startObstacles:{},publicSafe:{},lastSecretDrawTurn:-1,lastEvent:null,winners:null,endReason:"",countdown:null,log:[]};}
 function makePlayer(seatId,name,isBot){
   return {seatId:seatId,name:name,isBot:!!isBot,connected:!isBot,ready:!!isBot,
-    hand:[],obstacles:[],revealed:[],wipeouts:0,memory:{},confirmedShow:false};}
+    hand:[],obstacles:[],wipeouts:0,memory:{},confirmedShow:false};}
 function normalizeSettings(G,s){
   s.playerCount=clamp(Math.round(s.playerCount)||4,2,5);
   if(G)s.playerCount=clamp(Math.max(s.playerCount,humans(G).length),2,5);
@@ -284,7 +283,7 @@ function viewFor(seatId){
   return {phase:G.phase,step:G.step,settings:G.settings,
     players:G.players.map(function(p,i){return {seatId:p.seatId,name:p.name,isBot:p.isBot,
       connected:p.connected,ready:p.ready,confirmedShow:p.confirmedShow,color:COLORS[i%COLORS.length],
-      handCount:p.hand.length,obstacleCount:p.obstacles.length,revealed:p.revealed.slice(),
+      handCount:p.hand.length,obstacleCount:p.obstacles.length,
       wipeouts:p.wipeouts,
       startObstacles:showStart?(G.startObstacles[p.seatId]||[]).slice():null,
       obstaclesPublic:over?p.obstacles.slice():null};}),
@@ -339,7 +338,7 @@ function startGame(){
   G.players.forEach(function(p){
     p.hand=G.waveDeck.splice(0,3);
     p.obstacles=G.obstacleDeck.splice(0,startObs);
-    p.revealed=[];p.wipeouts=0;p.memory={};p.confirmedShow=p.isBot;
+    p.wipeouts=0;p.memory={};p.confirmedShow=p.isBot;
     G.startObstacles[p.seatId]=p.obstacles.slice();});
   /* 機器人（與託管）記憶：依難度記住公開展示的起始障礙牌（不讀取任何秘密障礙） */
   var retain={easy:0.1,normal:1,hard:0.92,expert:1}[G.settings.botDifficulty]||1;
@@ -378,10 +377,10 @@ function endGame(reason){
   var G=host;G.phase="over";G.endReason=reason;botToken++;
   var best=null;
   G.players.forEach(function(p){
-    var rec={seatId:p.seatId,wipe:p.wipeouts,obs:p.obstacles.length+p.revealed.length};
+    var rec={seatId:p.seatId,wipe:p.wipeouts,obs:p.obstacles.length};
     if(!best||rec.wipe<best.wipe||(rec.wipe===best.wipe&&rec.obs>best.obs))best=rec;});
   G.winners=G.players.filter(function(p){
-    return p.wipeouts===best.wipe&&(p.obstacles.length+p.revealed.length)===best.obs;
+    return p.wipeouts===best.wipe&&p.obstacles.length===best.obs;
   }).map(function(p){return p.seatId;});
   log(G,"遊戲結束（"+reason+"）。獲勝："+G.winners.map(function(id){
     var p=playerById(G,id);return p?p.name:"？";}).join("、")+"。");
@@ -414,14 +413,20 @@ function doPlay(seatId,idx){
     G.players.forEach(function(q){
       if(q.seatId!==p.seatId&&q.obstacles.indexOf(nl)>=0)holder=q;});
     if(holder){
-      holder.obstacles.splice(holder.obstacles.indexOf(nl),1);
-      holder.revealed.push(nl);p.wipeouts++;delete G.publicSafe[nl];
-      G.players.forEach(function(q){delete q.memory[nl];});
+      /* 命中的障礙牌不翻開、留在持有者手上，之後浪高再等於同數字還會再中 */
+      p.wipeouts++;delete G.publicSafe[nl];
+      /* 命中事件是公開資訊：其他玩家（機器人／託管）依難度記住這個數字屬於持有者，之後避開；記憶不完美、會忘 */
+      var hitRetain={easy:0.3,normal:0.9,hard:0.98,expert:1}[G.settings.botDifficulty]||0.9;
+      G.players.forEach(function(q){
+        if(q.seatId===holder.seatId){delete q.memory[nl];return;}
+        if(q.memory[nl]||Math.random()<hitRetain)
+          q.memory[nl]={owner:holder.seatId,turn:G.turnCount};});
       G.lastEvent={id:++eventSeq,kind:"hit",
-        text:"COWABUNGA! "+p.name+" 打出 "+card+"，浪高 "+old+" → "+nl+"，正好撞上 "+holder.name+
-          " 的障礙牌 "+nl+"！"+p.name+" 落水，拿到第 "+p.wipeouts+" 個落水標記。"};
-      log(G,"Cowabunga! "+p.name+" 浪高 "+nl+" 撞上 "+holder.name+" 的障礙牌 "+nl+
-        "，"+p.name+" 落水（第 "+p.wipeouts+" 個標記）。");
+        text:"COWABUNGA! "+holder.name+" 大喊 Cowabunga! "+p.name+" 打出 "+card+"，浪高 "+old+" → "+nl+
+          "，正好撞上 "+holder.name+" 的障礙牌！"+p.name+" 落水，拿到第 "+p.wipeouts+
+          " 個落水標記。障礙牌不翻開、留在 "+holder.name+" 手上，之後浪高再等於 "+nl+" 還會再中。"};
+      log(G,"Cowabunga! "+holder.name+" 大喊，"+p.name+" 浪高 "+nl+" 撞上 "+holder.name+
+        " 的障礙牌，"+p.name+" 落水（第 "+p.wipeouts+" 個標記）；障礙牌不翻開、留在手上，之後還會再中。");
       if(p.wipeouts>=4)ended=p.name+" 拿到第 4 個落水標記";
     }else{
       var own=p.obstacles.indexOf(nl)>=0;
@@ -441,7 +446,7 @@ function backToLobby(){
   cancelCountdown();
   G.players=G.players.filter(function(p){return !p.isBot;});
   G.phase="lobby";G.step="settings";G.winners=null;G.lastEvent=null;
-  G.players.forEach(function(p){p.ready=false;p.hand=[];p.obstacles=[];p.revealed=[];p.wipeouts=0;});
+  G.players.forEach(function(p){p.ready=false;p.hand=[];p.obstacles=[];p.wipeouts=0;});
   log(G,"回到準備室。");broadcast();}
 function hostHandleAction(seatId,a){
   var G=host,p=playerById(G,seatId);if(!p)return;
@@ -497,22 +502,20 @@ function botChoose(G,p){
   var n=G.players.length;
   var prev=G.players[(G.turnIdx-1+n)%n];
   var next=G.players[(G.turnIdx+1)%n];
-  var revealedAll={};
-  G.players.forEach(function(q){q.revealed.forEach(function(num){revealedAll[num]=true;});});
   var rememberedCount=Object.keys(p.memory).length;
   var othersObs=0;
   G.players.forEach(function(q){if(q.seatId!==p.seatId)othersObs+=q.obstacles.length;});
   var unknownHeld=Math.max(0,othersObs-rememberedCount);
   var candidateCount=0;
   for(var v=10;v<=30;v++)
-    if(p.obstacles.indexOf(v)<0&&!revealedAll[v]&&!p.memory[v])candidateCount++;
+    if(p.obstacles.indexOf(v)<0&&!p.memory[v])candidateCount++;
   var unknownProb=candidateCount>0?unknownHeld/candidateCount:0;
   var noise={easy:2.2,normal:0.6,hard:0.15,expert:0.02}[diff];
   var dangerW={easy:7,normal:26,hard:52,expert:70}[diff];
   /* 專家：目前是否領先（落水最少、障礙最多），用來精算翻轉結束時機 */
-  var myObs=p.obstacles.length+p.revealed.length,leading=true;
+  var myObs=p.obstacles.length,leading=true;
   G.players.forEach(function(q){
-    var qo=q.obstacles.length+q.revealed.length;
+    var qo=q.obstacles.length;
     if(q.wipeouts<p.wipeouts||(q.wipeouts===p.wipeouts&&qo>myObs))leading=false;});
   var best=0,bestScore=-1e9;
   p.hand.forEach(function(card,i){
@@ -532,7 +535,7 @@ function botChoose(G,p){
       score+=3; /* 自己的障礙牌是安全落點 */
     }else if(p.memory[nl]){
       score-=100; /* 記得別人有這張，避開 */
-    }else if(nl>=10&&nl<=30&&!revealedAll[nl]){
+    }else if(nl>=10&&nl<=30){
       var prob=unknownProb;
       if(diff==="expert"){
         /* 推測秘密障礙：公開踩過且之後沒人秘密抽牌的浪高，幾乎確定安全 */
@@ -544,7 +547,7 @@ function botChoose(G,p){
       score-=prob*dangerW;
       if(nl===10||nl===30)score-=0.3;
     }else{
-      score+=2; /* 界外或已翻開的數字，安全 */
+      score+=2; /* 障礙區外，安全 */
     }
     /* 喜歡把浪高推向邊界，讓下一位難受一點 */
     if(!flip&&G.dir==="up"&&nl>=26)score+=diff==="normal"||diff==="easy"?0.35:0.8;
@@ -555,7 +558,7 @@ function botChoose(G,p){
       for(var c=0;c<=9;c++){
         var nl2=G.dir==="up"?nl+c:nl-c;tot+=weights[c];
         if(p.memory[nl2]&&p.memory[nl2].owner!==next.seatId)trap+=weights[c];
-        else if(diff==="expert"&&nl2>=10&&nl2<=30&&!revealedAll[nl2]&&
+        else if(diff==="expert"&&nl2>=10&&nl2<=30&&
           !p.memory[nl2]&&G.publicSafe[nl2]===undefined)
           trap+=weights[c]*unknownProb*0.6;}
       score+=(trap/tot)*(diff==="expert"?2.0:1.3);
@@ -674,11 +677,11 @@ function rulesHTML(){
   '<li><b>配件：</b>海浪牌 58 張（0×8、1～7 各 6、8 與 9 各 4）；障礙牌 21 張（10～30 每個數字各 1 張）；方向牌（上升／下降）。</li>'+
   '<li><b>設置：</b>每人秘密拿 3 張海浪手牌。起始障礙牌 2～3 人每人 2 張、4～5 人每人 1 張，<b>先公開給所有人看過再收回</b>（這是記憶遊戲的核心，請記住別人的數字！）。翻開 1 張海浪牌（0～9）為起始浪高，方向為上升，起始玩家隨機（網頁版假設），順時針輪流。</li>'+
   '<li><b>你的回合：</b>打出 1 張海浪牌並宣佈新浪高：方向上升就加、下降就減（打出 0 浪高不變）。然後補抽海浪牌回 3 張，換下一位。</li>'+
-  '<li><b>撞上障礙：</b>新浪高恰好等於<b>另一位玩家</b>手中的障礙牌時，該玩家大喊「Cowabunga!」並翻開那張障礙牌放在自己面前（之後公開），出牌者拿 1 個落水標記。等於<b>自己</b>的障礙牌則安全、不翻開；沒人持有（還在牌堆）也安全。已翻開在面前的障礙牌之後再被喊中不再觸發（網頁版假設）。</li>'+
+  '<li><b>撞上障礙：</b>新浪高恰好等於<b>另一位玩家</b>手中的障礙牌時，該玩家大喊「Cowabunga!」，出牌者拿 1 個落水標記。<b>中的障礙牌不翻開、留在持有者手上</b>，之後浪高再等於同一個數字（出牌者不是持有者本人）還會再中、再落水，可以重複多次。等於<b>自己</b>的障礙牌則安全；沒人持有（還在牌堆）也安全。</li>'+
   '<li><b>方向翻轉：</b>加完浪高超過 30，或減完低於 10，方向立即翻轉，之後從越界的總數繼續加減（不重置，例如 33 之後開始往下減）。同時<b>上一位玩家</b>秘密抽 1 張新障礙牌（不公開，只有持有者知道）；造成翻轉的人不抽牌、不拿落水標記。恰好 30 或 10 不翻轉，但仍檢查障礙命中。</li>'+
   '<li><b>海浪牌堆抽完：</b>把已打出的海浪牌（保留最上面一張）洗勻成新抽牌堆（網頁版假設）。</li>'+
-  '<li><b>遊戲結束：</b>有人拿到第 4 個落水標記，或障礙牌堆最後一張被抽走，立即結束並公開所有人的障礙牌。落水標記最少者勝；平手比障礙牌總張數（手上＋已翻開，網頁版假設）較多者勝；再平手並列獲勝。</li>'+
-  '<li><b>機器人難度（簡單／中等／困難／專家，預設中等）：</b>簡單幾乎不記公開過的起始障礙牌、出牌大多隨機；中等記得一部分、時間越久越可能忘記；困難記住大部分並會陷害下家；專家完整記憶公開障礙、推測秘密障礙範圍並精算方向翻轉時機。機器人只用公開資訊，不會偷看任何人的秘密障礙牌。</li>'+
+  '<li><b>遊戲結束：</b>有人拿到第 4 個落水標記，或障礙牌堆最後一張被抽走，立即結束並公開所有人的障礙牌。落水標記最少者勝；平手比障礙牌總張數（全部都在手上）較多者勝；再平手並列獲勝。</li>'+
+  '<li><b>機器人難度（簡單／中等／困難／專家，預設中等）：</b>簡單幾乎不記公開展示與命中喊出的障礙牌、出牌大多隨機；中等記得一部分、時間越久越可能忘記；困難記住大部分並會陷害下家；專家完整記憶公開展示與命中過的障礙、推測秘密障礙範圍並精算方向翻轉時機。命中時機器人會得知該數字屬於持有者並避開（不完美記憶、會忘），不會把命中的數字當成失效。機器人只用公開資訊，不會偷看任何人的秘密障礙牌。</li>'+
   '</ul></details>';}
 function renderHome(){
   var h=client.home;
@@ -875,11 +878,6 @@ function pcardHTML(v,p){
   for(var i=0;i<4;i++)
     html+='<span class="slot'+(i<p.wipeouts?" on":"")+'">≈</span>';
   html+='<span class="muted">× '+p.wipeouts+'／4</span></div>';
-  if(p.revealed.length){
-    html+='<div class="lbl2">已翻開的障礙牌（公開）</div><div class="chips">';
-    p.revealed.slice().sort(function(a,b){return a-b;}).forEach(function(num){
-      html+='<span class="chip rev">'+num+'</span>';});
-    html+='</div>';}
   html+='</div>';
   return html;}
 function renderGame(){
@@ -951,8 +949,6 @@ function renderGame(){
   html+='</div></section>';
   if(v.phase==="play"||v.phase==="show"){
     var myTurn2=v.phase==="play"&&v.turnSeatId===v.mySeatId;
-    var revealedAll={};
-    v.players.forEach(function(p){p.revealed.forEach(function(num){revealedAll[num]=true;});});
     html+='<section class="card"><h2>你的手牌</h2>'+
       '<div class="lbl2">你的障礙牌（只有你看得到，浪高落在這些數字是安全的）</div><div class="chips">';
     if(v.myObstacles.length)
@@ -965,7 +961,6 @@ function renderGame(){
       var tag="";
       if((v.dir==="up"&&nl>30)||(v.dir==="down"&&nl<10))tag="衝過界・方向翻轉";
       else if(v.myObstacles.indexOf(nl)>=0)tag="我的障礙・安全";
-      else if(revealedAll[nl])tag="已翻開・安全";
       else if(nl<10||nl>30)tag="障礙區外・安全";
       html+='<button type="button" class="wavecard'+(client.ui.selIdx===i?" sel":"")+'" '+
         (myTurn2?'onclick="uiSelectCard('+i+')"':"disabled")+
@@ -980,7 +975,7 @@ function renderGame(){
   if(v.phase==="over"){
     var rows=v.players.slice().sort(function(a,b){
       if(a.wipeouts!==b.wipeouts)return a.wipeouts-b.wipeouts;
-      return (b.obstacleCount+b.revealed.length)-(a.obstacleCount+a.revealed.length);});
+      return b.obstacleCount-a.obstacleCount;});
     html+='<section class="card"><h2>結算（障礙牌全公開）</h2>';
     rows.forEach(function(p){
       var win=(v.winners||[]).indexOf(p.seatId)>=0;
@@ -988,16 +983,11 @@ function renderGame(){
         (p.seatId===v.mySeatId?'<span class="badge">你</span>':"")+
         (p.isBot?'<span class="badge">機器人・'+diffLabel(v)+'</span>':"")+
         (win?'<span class="badge turnb">獲勝</span>':"")+
-        '<br>落水標記 <b>'+p.wipeouts+'</b> 個・障礙牌共 <b>'+(p.obstacleCount+p.revealed.length)+'</b> 張'+
-        '<div class="chips"><span class="lbl2" style="margin-top:0">隱藏的：</span>';
+        '<br>落水標記 <b>'+p.wipeouts+'</b> 個・障礙牌共 <b>'+p.obstacleCount+'</b> 張'+
+        '<div class="chips"><span class="lbl2" style="margin-top:0">障礙牌：</span>';
       if(p.obstaclesPublic&&p.obstaclesPublic.length)
         p.obstaclesPublic.slice().sort(function(a,b){return a-b;}).forEach(function(num){
           html+='<span class="chip obs">'+num+'</span>';});
-      else html+='<span class="muted small">無</span>';
-      html+='<span class="lbl2" style="margin-top:0">已翻開：</span>';
-      if(p.revealed.length)
-        p.revealed.slice().sort(function(a,b){return a-b;}).forEach(function(num){
-          html+='<span class="chip rev">'+num+'</span>';});
       else html+='<span class="muted small">無</span>';
       html+='</div></div>';});
     html+='</section>';
