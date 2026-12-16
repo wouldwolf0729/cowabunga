@@ -187,6 +187,12 @@ padding:18px 34px;box-shadow:0 14px 44px rgba(0,0,0,.4);text-align:center;letter
 var BOT_NAMES=["哞哞","浪花","珊瑚","海星","貝殼","椰子","阿潮","泡泡","飛魚","海龜"];
 var COLORS=["#e4572e","#0e7c86","#f2b544","#7b5ea7","#2e7d32"];
 var PEER_PREFIX="kuang-niu-chong-lang-";
+var DIFFS=[{id:"easy",label:"簡單",desc:"幾乎不記開局公開的障礙牌，出牌大多隨機，常常自己撞上別人的障礙。"},
+{id:"normal",label:"中等",desc:"記得一部分公開障礙牌，時間越久越可能忘記，會避開記得的危險浪高。"},
+{id:"hard",label:"困難",desc:"記住大部分公開障礙牌，避開危險浪高，還會把浪高推到讓下家難受的位置。"},
+{id:"expert",label:"專家",desc:"完整記住公開障礙牌，推測秘密障礙的可能範圍，精算方向翻轉與結束時機。"}];
+function diffOf(id){for(var i=0;i<DIFFS.length;i++)if(DIFFS[i].id===id)return DIFFS[i];return DIFFS[1];}
+function diffLabel(v){return diffOf(v&&v.settings?v.settings.botDifficulty:"normal").label;}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));
@@ -195,7 +201,7 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 
 var client={mode:null,myName:"",code:"",peer:null,hostConn:null,conns:{},mySeatId:null,
   view:null,error:"",joining:false,solo:false,seenEventId:0,
-  home:{count:4,name:"",code:""},
+  home:{count:4,name:"",code:"",difficulty:"normal"},
   ui:{selIdx:null,turnKey:""}};
 var host=null,botTimer=null,countdownTimer=null,botToken=0,eventSeq=0,splashTimer=null;
 function log(G,msg){G.log.unshift(msg);if(G.log.length>90)G.log.length=90;}
@@ -209,7 +215,7 @@ function currentPlayer(G){return G.players[G.turnIdx]||null;}
 function newHostState(settings){
   return {phase:"lobby",step:"settings",settings:settings,players:[],
     level:0,dir:"up",waveDeck:[],discard:[],obstacleDeck:[],turnIdx:0,turnCount:0,
-    startObstacles:{},lastEvent:null,winners:null,endReason:"",countdown:null,log:[]};}
+    startObstacles:{},publicSafe:{},lastSecretDrawTurn:-1,lastEvent:null,winners:null,endReason:"",countdown:null,log:[]};}
 function makePlayer(seatId,name,isBot){
   return {seatId:seatId,name:name,isBot:!!isBot,connected:!isBot,ready:!!isBot,
     hand:[],obstacles:[],revealed:[],wipeouts:0,memory:{},confirmedShow:false};}
@@ -219,6 +225,7 @@ function normalizeSettings(G,s){
   var maxBots=s.playerCount-1;
   if(G)maxBots=Math.min(maxBots,s.playerCount-humans(G).length);
   s.botCount=clamp(Math.round(s.botCount)||0,0,Math.max(0,maxBots));
+  s.botDifficulty=diffOf(s.botDifficulty).id;
   return s;}
 function hostCreateRoom(name,settings,solo){
   client.mode="host";client.myName=name;client.error="";client.solo=!!solo;
@@ -328,18 +335,19 @@ function startGame(){
   G.waveDeck=buildWaveDeck();
   G.obstacleDeck=shuffle([10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30]);
   var startObs=n<=3?2:1;
-  G.startObstacles={};G.discard=[];G.turnCount=0;G.winners=null;G.endReason="";
+  G.startObstacles={};G.publicSafe={};G.lastSecretDrawTurn=-1;G.discard=[];G.turnCount=0;G.winners=null;G.endReason="";
   G.players.forEach(function(p){
     p.hand=G.waveDeck.splice(0,3);
     p.obstacles=G.obstacleDeck.splice(0,startObs);
     p.revealed=[];p.wipeouts=0;p.memory={};p.confirmedShow=p.isBot;
     G.startObstacles[p.seatId]=p.obstacles.slice();});
-  /* 機器人（與託管）記憶：看過所有人的起始障礙牌 */
+  /* 機器人（與託管）記憶：依難度記住公開展示的起始障礙牌（不讀取任何秘密障礙） */
+  var retain={easy:0.1,normal:1,hard:0.92,expert:1}[G.settings.botDifficulty]||1;
   G.players.forEach(function(p){
     G.players.forEach(function(q){
       if(q.seatId===p.seatId)return;
       G.startObstacles[q.seatId].forEach(function(num){
-        p.memory[num]={owner:q.seatId,turn:0};});});});
+        if(Math.random()<retain)p.memory[num]={owner:q.seatId,turn:0};});});});
   var first=G.waveDeck.pop();
   G.discard.push(first);G.level=first;G.dir="up";
   G.turnIdx=Math.floor(Math.random()*n);
@@ -393,7 +401,7 @@ function doPlay(seatId,idx){
     G.dir=G.dir==="up"?"down":"up";
     var prev=G.players[(G.turnIdx-1+n)%n];
     var drawn=null;
-    if(G.obstacleDeck.length){drawn=G.obstacleDeck.pop();prev.obstacles.push(drawn);}
+    if(G.obstacleDeck.length){drawn=G.obstacleDeck.pop();prev.obstacles.push(drawn);G.lastSecretDrawTurn=G.turnCount;}
     var dirTxt=G.dir==="up"?"開始上升（之後用加的）":"開始下降（之後用減的）";
     G.lastEvent={id:++eventSeq,kind:"flip",
       text:"🌊 "+p.name+" 打出 "+card+"，浪高 "+old+" → "+nl+"，衝過界了！方向翻轉，海浪"+dirTxt+
@@ -407,7 +415,7 @@ function doPlay(seatId,idx){
       if(q.seatId!==p.seatId&&q.obstacles.indexOf(nl)>=0)holder=q;});
     if(holder){
       holder.obstacles.splice(holder.obstacles.indexOf(nl),1);
-      holder.revealed.push(nl);p.wipeouts++;
+      holder.revealed.push(nl);p.wipeouts++;delete G.publicSafe[nl];
       G.players.forEach(function(q){delete q.memory[nl];});
       G.lastEvent={id:++eventSeq,kind:"hit",
         text:"COWABUNGA! "+p.name+" 打出 "+card+"，浪高 "+old+" → "+nl+"，正好撞上 "+holder.name+
@@ -417,6 +425,7 @@ function doPlay(seatId,idx){
       if(p.wipeouts>=4)ended=p.name+" 拿到第 4 個落水標記";
     }else{
       var own=p.obstacles.indexOf(nl)>=0;
+      G.publicSafe[nl]=G.turnCount; /* 公開資訊：這個浪高剛被安全踩過 */
       G.lastEvent={id:++eventSeq,kind:"safe",
         text:p.name+" 打出 "+card+"，浪高 "+old+" → "+nl+(own?"，正好是自己的障礙牌，安全通過！":"，安全通過。")};
       log(G,p.name+" 打出海浪牌 "+card+"，浪高 "+old+" → "+nl+"，安全。");
@@ -469,16 +478,25 @@ function sendAction(a){
   if(client.mode==="host"){hostHandleAction(client.mySeatId,a);}
   else if(client.hostConn){try{client.hostConn.send({t:"act",action:a});}catch(e){}}}
 
-/* ---------- 機器人（不完美記憶） ---------- */
+/* ---------- 機器人（依難度調整記憶與策略；只用公開資訊，不讀他人秘密障礙） ---------- */
 function botForget(G,p){
+  var diff=G.settings.botDifficulty;
+  if(diff==="expert")return; /* 完整記憶公開障礙 */
   Object.keys(p.memory).forEach(function(num){
-    var age=G.turnCount-p.memory[num].turn;
-    var prob=Math.min(0.45,0.01+age*0.008);
+    var age=G.turnCount-p.memory[num].turn,prob;
+    if(diff==="easy")prob=Math.min(0.8,0.25+age*0.05);
+    else if(diff==="hard")prob=Math.min(0.12,0.002+age*0.0015);
+    else prob=Math.min(0.45,0.01+age*0.008); /* 中等：目前行為 */
     if(Math.random()<prob)delete p.memory[num];});}
 function botChoose(G,p){
+  var diff=G.settings.botDifficulty||"normal";
   botForget(G,p);
+  /* 簡單：大多隨機出牌 */
+  if(diff==="easy"&&Math.random()<0.7)
+    return Math.floor(Math.random()*p.hand.length);
   var n=G.players.length;
   var prev=G.players[(G.turnIdx-1+n)%n];
+  var next=G.players[(G.turnIdx+1)%n];
   var revealedAll={};
   G.players.forEach(function(q){q.revealed.forEach(function(num){revealedAll[num]=true;});});
   var rememberedCount=Object.keys(p.memory).length;
@@ -489,27 +507,62 @@ function botChoose(G,p){
   for(var v=10;v<=30;v++)
     if(p.obstacles.indexOf(v)<0&&!revealedAll[v]&&!p.memory[v])candidateCount++;
   var unknownProb=candidateCount>0?unknownHeld/candidateCount:0;
+  var noise={easy:2.2,normal:0.6,hard:0.15,expert:0.02}[diff];
+  var dangerW={easy:7,normal:26,hard:52,expert:70}[diff];
+  /* 專家：目前是否領先（落水最少、障礙最多），用來精算翻轉結束時機 */
+  var myObs=p.obstacles.length+p.revealed.length,leading=true;
+  G.players.forEach(function(q){
+    var qo=q.obstacles.length+q.revealed.length;
+    if(q.wipeouts<p.wipeouts||(q.wipeouts===p.wipeouts&&qo>myObs))leading=false;});
   var best=0,bestScore=-1e9;
   p.hand.forEach(function(card,i){
     var nl=G.dir==="up"?G.level+card:G.level-card;
-    var score=Math.random()*0.6;
+    var score=Math.random()*noise;
     var flip=(G.dir==="up"&&nl>30)||(G.dir==="down"&&nl<10);
     if(flip){
       score-=1.6; /* 安全，但送上一位一張障礙牌 */
       if(prev.wipeouts<p.wipeouts)score-=0.5;
+      if(diff==="expert"||diff==="hard"){
+        /* 翻轉會讓上一位秘密抽牌；障礙牌堆快抽完時翻轉可能直接結束遊戲 */
+        if(G.obstacleDeck.length<=1)score+=leading?8:-8;
+        else if(G.obstacleDeck.length<=3)score+=leading?1.2:-1.2;
+        if(diff==="expert"&&prev.wipeouts<p.wipeouts)score-=0.8;
+      }
     }else if(p.obstacles.indexOf(nl)>=0){
       score+=3; /* 自己的障礙牌是安全落點 */
     }else if(p.memory[nl]){
       score-=100; /* 記得別人有這張，避開 */
     }else if(nl>=10&&nl<=30&&!revealedAll[nl]){
-      score-=unknownProb*26;
+      var prob=unknownProb;
+      if(diff==="expert"){
+        /* 推測秘密障礙：公開踩過且之後沒人秘密抽牌的浪高，幾乎確定安全 */
+        if(G.publicSafe[nl]!==undefined)
+          prob=G.publicSafe[nl]>G.lastSecretDrawTurn?0.005:Math.min(prob,0.08);
+      }else if(diff==="hard"&&G.publicSafe[nl]!==undefined&&G.publicSafe[nl]>G.lastSecretDrawTurn){
+        prob*=0.35;
+      }
+      score-=prob*dangerW;
       if(nl===10||nl===30)score-=0.3;
     }else{
       score+=2; /* 界外或已翻開的數字，安全 */
     }
     /* 喜歡把浪高推向邊界，讓下一位難受一點 */
-    if(!flip&&G.dir==="up"&&nl>=26)score+=0.35;
-    if(!flip&&G.dir==="down"&&nl<=14)score+=0.35;
+    if(!flip&&G.dir==="up"&&nl>=26)score+=diff==="normal"||diff==="easy"?0.35:0.8;
+    if(!flip&&G.dir==="down"&&nl<=14)score+=diff==="normal"||diff==="easy"?0.35:0.8;
+    /* 困難／專家陷害下家：估計下家出牌後撞上「記得的他人障礙」的機會（下家自己的障礙是安全落點，不算） */
+    if(!flip&&(diff==="hard"||diff==="expert")){
+      var weights=[8,6,6,6,6,6,6,6,4,4],trap=0,tot=0;
+      for(var c=0;c<=9;c++){
+        var nl2=G.dir==="up"?nl+c:nl-c;tot+=weights[c];
+        if(p.memory[nl2]&&p.memory[nl2].owner!==next.seatId)trap+=weights[c];
+        else if(diff==="expert"&&nl2>=10&&nl2<=30&&!revealedAll[nl2]&&
+          !p.memory[nl2]&&G.publicSafe[nl2]===undefined)
+          trap+=weights[c]*unknownProb*0.6;}
+      score+=(trap/tot)*(diff==="expert"?2.0:1.3);
+      /* 把浪高停在邊界附近，下家更容易被迫翻轉或撞牌 */
+      if(G.dir==="up"&&nl>=29)score+=0.7;
+      if(G.dir==="down"&&nl<=11)score+=0.7;
+    }
     if(score>bestScore){bestScore=score;best=i;}});
   return best;}
 function scheduleBots(){
@@ -625,7 +678,7 @@ function rulesHTML(){
   '<li><b>方向翻轉：</b>加完浪高超過 30，或減完低於 10，方向立即翻轉，之後從越界的總數繼續加減（不重置，例如 33 之後開始往下減）。同時<b>上一位玩家</b>秘密抽 1 張新障礙牌（不公開，只有持有者知道）；造成翻轉的人不抽牌、不拿落水標記。恰好 30 或 10 不翻轉，但仍檢查障礙命中。</li>'+
   '<li><b>海浪牌堆抽完：</b>把已打出的海浪牌（保留最上面一張）洗勻成新抽牌堆（網頁版假設）。</li>'+
   '<li><b>遊戲結束：</b>有人拿到第 4 個落水標記，或障礙牌堆最後一張被抽走，立即結束並公開所有人的障礙牌。落水標記最少者勝；平手比障礙牌總張數（手上＋已翻開，網頁版假設）較多者勝；再平手並列獲勝。</li>'+
-  '<li><b>機器人：</b>會記得公開過的起始障礙牌並避開，但記憶不完美，時間越久越可能忘記。</li>'+
+  '<li><b>機器人難度（簡單／中等／困難／專家，預設中等）：</b>簡單幾乎不記公開過的起始障礙牌、出牌大多隨機；中等記得一部分、時間越久越可能忘記；困難記住大部分並會陷害下家；專家完整記憶公開障礙、推測秘密障礙範圍並精算方向翻轉時機。機器人只用公開資訊，不會偷看任何人的秘密障礙牌。</li>'+
   '</ul></details>';}
 function renderHome(){
   var h=client.home;
@@ -638,7 +691,10 @@ function renderHome(){
     '<label class="fld">總人數（2～5 人，不足由機器人補位）</label><div class="seg" role="group" aria-label="總人數">';
   for(var n=2;n<=5;n++)
     html+='<button type="button" class="'+(h.count===n?"on":"")+'" onclick="uiHomeCount('+n+')">'+n+' 人</button>';
-  html+='</div>'+
+  html+='</div><label class="fld">機器人難度（全房共用）</label><div class="seg" role="group" aria-label="機器人難度">';
+  DIFFS.forEach(function(d){
+    html+='<button type="button" class="'+(h.difficulty===d.id?"on":"")+'" onclick="uiHomeDiff(\''+d.id+'\')">'+d.label+'</button>';});
+  html+='</div><p class="note" style="margin-top:8px">'+diffOf(h.difficulty).desc+'</p>'+
     '<button type="button" class="btn primary home-btn" onclick="uiCreate()">建立房間（進準備室）</button>'+
     '<button type="button" class="btn home-btn" onclick="uiSolo()">快速單人測試（直接開始）</button>'+
     '<p class="note">多人房間先進準備室：房主設定人數與機器人補位，全員按「準備」後倒數 3 秒開局，不能跳過。'+
@@ -667,11 +723,12 @@ function readName(id){
   if(name)client.home.name=name;
   return name||client.home.name.trim().slice(0,12)||"玩家";}
 function uiHomeCount(n){client.home.count=n;readName();renderHome();}
+function uiHomeDiff(d){client.home.difficulty=diffOf(d).id;readName();renderHome();}
 function uiCreate(){
-  hostCreateRoom(readName(),{playerCount:client.home.count,botCount:0},false);}
+  hostCreateRoom(readName(),{playerCount:client.home.count,botCount:0,botDifficulty:client.home.difficulty},false);}
 function uiSolo(){
   var n=client.home.count;
-  hostCreateRoom(readName(),{playerCount:n,botCount:n-1},true);}
+  hostCreateRoom(readName(),{playerCount:n,botCount:n-1,botDifficulty:client.home.difficulty},true);}
 function uiJoin(){
   var el=document.getElementById("codeInput");
   var code=(el?el.value:"").trim().toUpperCase();
@@ -690,9 +747,9 @@ function leaveLabel(v){
 function actionbarHTML(v,title,instr,controls){
   var online=v.players.filter(function(p){return !p.isBot&&p.connected;}).length;
   var humansN=v.players.filter(function(p){return !p.isBot;}).length;
-  var status=client.solo?"單人測試（機器人補位）":
+  var status=(client.solo?"單人測試（機器人補位）":
     client.mode==="host"?"你是房主・真人連線 "+online+"／"+humansN+" 人":
-    "已連線房主・真人連線 "+online+"／"+humansN+" 人";
+    "已連線房主・真人連線 "+online+"／"+humansN+" 人")+"・機器人難度「"+diffLabel(v)+"」";
   return '<div class="actionbar"><div class="roomline"><span>房間碼</span>'+
     '<span class="roomcode">'+esc(client.code)+'</span><span>'+status+'</span></div>'+
     '<div class="phase">'+title+'</div>'+
@@ -704,7 +761,7 @@ function playerRowHTML(v,p,right){
   var me=p.seatId===v.mySeatId;
   return '<div class="player'+(me?" me":"")+'"><span class="dot" style="background:'+p.color+'"></span>'+
     '<span class="nm">'+esc(p.name)+(me?'<span class="badge">你</span>':"")+
-    (p.isBot?'<span class="badge">機器人</span>':"")+'</span>'+
+    (p.isBot?'<span class="badge">機器人・'+diffLabel(v)+'</span>':"")+'</span>'+
     '<span class="meta">'+connHTML(p)+'</span>'+
     '<span class="grow"></span><span class="meta"><b>'+right+'</b></span></div>';}
 function renderLobby(){
@@ -715,7 +772,7 @@ function renderLobby(){
   var instr=v.step==="settings"?
     (isHost?"設定總人數與機器人補位，完成後按「下一步：全員準備」。目前真人 "+hs+" 人。":
       "等待房主設定總人數與機器人補位…目前真人 "+hs+" 人。"):
-    s.playerCount+" 人（真人 "+slots+" 位＋機器人 "+s.botCount+" 位）。真人到齊並全員按下準備後，倒數 3 秒開局。";
+    s.playerCount+" 人（真人 "+slots+" 位＋機器人 "+s.botCount+" 位，機器人難度「"+diffLabel(v)+"」）。真人到齊並全員按下準備後，倒數 3 秒開局。";
   var html=actionbarHTML(v,title,instr,"");
   if(client.error)html+='<div class="err">'+esc(client.error)+'</div>';
   if(v.countdown!==null&&v.countdown!==undefined)
@@ -733,11 +790,15 @@ function renderLobby(){
         '<span class="n">'+s.botCount+'</span>'+
         '<button type="button" aria-label="增加機器人" onclick="uiBotStep(1)">＋</button></span>'+
         '<span class="muted">真人座位 '+slots+' 位（目前已加入 '+hs+' 人）</span></div>'+
+        '<label class="fld">機器人難度（全房共用）</label><div class="seg" role="group" aria-label="機器人難度">';
+      DIFFS.forEach(function(d){
+        html+='<button type="button" class="'+(s.botDifficulty===d.id?"on":"")+'" onclick="uiSetDiff(\''+d.id+'\')">'+d.label+'</button>';});
+      html+='</div><p class="note" style="margin-top:8px">'+diffOf(s.botDifficulty).desc+'改難度會重置全員準備狀態。</p>'+
         '<button type="button" class="btn primary home-btn" onclick="uiStep(\'ready\')">下一步：全員準備</button>'+
         '<p class="note">改設定會重置全員準備狀態。把房間碼 '+esc(client.code)+' 給朋友，他們輸入名字與房間碼就能加入。</p>';
     }else{
       html+='<p class="instr">房主設定：總人數 <b>'+s.playerCount+'</b> 人，機器人補位 <b>'+s.botCount+
-        '</b> 位，真人座位 <b>'+slots+'</b> 位（目前已加入 '+hs+' 人）。</p>'+
+        '</b> 位（難度「<b>'+diffLabel(v)+'</b>」），真人座位 <b>'+slots+'</b> 位（目前已加入 '+hs+' 人）。</p>'+
         '<p class="note">房主設定完成後會進入準備步驟，到時請按「我準備好了」。</p>';
     }
   }else{
@@ -757,7 +818,7 @@ function renderLobby(){
     html+=playerRowHTML(v,p,v.step==="ready"?(p.isBot?"機器人・已準備":p.ready?"已準備":"尚未準備"):"已加入");});
   for(var i=0;i<s.botCount;i++)
     html+='<div class="player"><span class="dot" style="background:#90a4ae"></span>'+
-      '<span class="nm">機器人座位</span><span class="meta">開局時補位</span></div>';
+      '<span class="nm">機器人座位</span><span class="meta">開局時補位・難度「'+diffLabel(v)+'」</span></div>';
   for(var j=hs;j<slots;j++)
     html+='<div class="player"><span class="dot" style="background:transparent"></span>'+
       '<span class="nm muted">等待真人加入…</span><span class="meta">房間碼 '+esc(client.code)+'</span></div>';
@@ -765,6 +826,7 @@ function renderLobby(){
   html+='<section class="card">'+rulesHTML()+'</section>';
   document.getElementById("app").innerHTML=html;}
 function uiSetCount(n){sendAction({type:"settings",settings:{playerCount:n}});}
+function uiSetDiff(d){sendAction({type:"settings",settings:{botDifficulty:d}});}
 function uiBotStep(d){
   var v=client.view;if(!v)return;
   sendAction({type:"settings",settings:{botCount:v.settings.botCount+d}});}
@@ -806,7 +868,7 @@ function pcardHTML(v,p){
   var html='<div class="pcard'+(me?" me":"")+(turn?" turn":"")+'">'+
     '<div class="head"><span class="dot" style="background:'+p.color+'"></span>'+
     '<span class="nm">'+esc(p.name)+'</span>'+
-    (me?'<span class="badge">你</span>':"")+(p.isBot?'<span class="badge">機器人</span>':"")+
+    (me?'<span class="badge">你</span>':"")+(p.isBot?'<span class="badge">機器人・'+diffLabel(v)+'</span>':"")+
     (turn?'<span class="badge turnb">出牌中</span>':"")+'</div>'+
     '<div class="meta">'+connHTML(p)+'<br>海浪手牌 '+p.handCount+' 張・隱藏障礙牌 '+p.obstacleCount+' 張</div>'+
     '<div class="wipe"><span>落水</span>';
@@ -876,7 +938,7 @@ function renderGame(){
       html+='<div class="player'+(p.seatId===v.mySeatId?" me":"")+'">'+
         '<span class="dot" style="background:'+p.color+'"></span>'+
         '<span class="nm">'+esc(p.name)+(p.seatId===v.mySeatId?'<span class="badge">你</span>':"")+
-        (p.isBot?'<span class="badge">機器人</span>':"")+'</span>'+
+        (p.isBot?'<span class="badge">機器人・'+diffLabel(v)+'</span>':"")+'</span>'+
         '<span class="meta">'+(p.isBot||p.confirmedShow?"已記住":p.connected?"記憶中…":"斷線・託管")+'</span>'+
         '<span class="grow"></span><span class="bigstart">';
       (p.startObstacles||[]).forEach(function(num){
@@ -924,7 +986,7 @@ function renderGame(){
       var win=(v.winners||[]).indexOf(p.seatId)>=0;
       html+='<div class="result-row'+(win?" win":"")+'"><b>'+esc(p.name)+'</b>'+
         (p.seatId===v.mySeatId?'<span class="badge">你</span>':"")+
-        (p.isBot?'<span class="badge">機器人</span>':"")+
+        (p.isBot?'<span class="badge">機器人・'+diffLabel(v)+'</span>':"")+
         (win?'<span class="badge turnb">獲勝</span>':"")+
         '<br>落水標記 <b>'+p.wipeouts+'</b> 個・障礙牌共 <b>'+(p.obstacleCount+p.revealed.length)+'</b> 張'+
         '<div class="chips"><span class="lbl2" style="margin-top:0">隱藏的：</span>';
