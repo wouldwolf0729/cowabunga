@@ -561,10 +561,11 @@ var DIFFS=[{id:"easy",label:"簡單",desc:"幾乎不記開局公開展示、命�
 function diffOf(id){for(var i=0;i<DIFFS.length;i++)if(DIFFS[i].id===id)return DIFFS[i];return DIFFS[1];}
 function diffLabel(v){return diffOf(v&&v.settings?v.settings.botDifficulty:"normal").label;}
 var PUBLIC_GAME_URL="https://wouldwolf0729.github.io/cowabunga/";
-var SPEEDS=[{id:"slow",label:"慢",factor:2,desc:"機器人慢慢想，出牌間隔約為中速的 2 倍。"},
-{id:"normal",label:"中",factor:1,desc:"機器人出牌間隔約 1～1.7 秒（預設）。"},
-{id:"fast",label:"快",factor:0.4,desc:"機器人快速出牌，出牌間隔約為中速的 0.4 倍。"}];
-function speedOf(id){for(var i=0;i<SPEEDS.length;i++)if(SPEEDS[i].id===id)return SPEEDS[i];return SPEEDS[1];}
+var SPEEDS=[{id:"xslow",label:"超慢 3倍",factor:3,desc:"機器人想很久，出牌間隔約為中速的 3 倍。"},
+{id:"slow",label:"慢 2倍",factor:2,desc:"機器人慢慢想，出牌間隔約為中速的 2 倍。"},
+{id:"normal",label:"中 1倍",factor:1,desc:"機器人出牌間隔約 1～1.7 秒（預設）。"},
+{id:"fast",label:"快 0.5倍",factor:0.5,desc:"機器人快速出牌，出牌間隔約為中速的 0.5 倍。"}];
+function speedOf(id){for(var i=0;i<SPEEDS.length;i++)if(SPEEDS[i].id===id)return SPEEDS[i];return SPEEDS[2];}
 function speedLabel(v){return speedOf(v&&v.settings?v.settings.botSpeed:"normal").label;}
 function hasBotsView(v){if(!v)return false;
   if(v.players&&v.players.some(function(p){return p.isBot;}))return true;
@@ -1398,7 +1399,7 @@ function rulesHTML(v){
   '<li><b>海浪牌堆抽完：</b>把已打出的海浪牌（保留最上面一張）洗勻成新抽牌堆（網頁版假設）。</li>'+
   '<li><b>遊戲結束：</b>有人拿到第 4 個落水標記，或障礙牌堆最後一張被抽走，立即結束並公開所有人的障礙牌。落水標記最少者勝；平手比障礙牌總張數（全部都在手上）較多者勝；再平手並列獲勝。</li>'+
   (showBot?'<li><b>機器人難度（簡單／中等／困難／專家，預設中等）：</b>簡單幾乎不記公開展示與命中喊出的障礙牌、出牌大多隨機；中等記得一部分、時間越久越可能忘記；困難記住大部分並會陷害下家；專家完整記憶公開展示與命中過的障礙、推測秘密障礙範圍並精算方向翻轉時機。命中時機器人會得知該數字屬於持有者並避開（不完美記憶、會忘），不會把命中的數字當成失效。機器人只用公開資訊，不會偷看任何人的秘密障礙牌。</li>'+
-  '<li><b>機器人出牌速度：</b>慢／中／快（預設中），快速單人與準備室可選，慢約 2 倍間隔、快約 0.4 倍間隔；房主更改會重置全員準備。</li>':"")+
+  '<li><b>機器人出牌速度：</b>超慢（思考3倍）／慢（思考2倍）／中（思考1倍，預設）／快（思考0.5倍），快速單人與準備室可選，間隔依倍率縮放；房主更改會重置全員準備。</li>':"")+
   '<li><b>連線：</b>切到背景或其他分頁不會顯示斷線、也不會被踢出，回前景自動同步最新狀態。房主斷線或離開時，由最早加入的真人接手主持，遊戲繼續，其他玩家不用重新加入。房間碼旁可複製房間碼或邀請連結。私人筆記只有自己看得到，下一局自動清除。點手牌右上角的 ⓘ 或障礙牌數字可看效果說明。</li>'+
   '</ul></details>';}
 function renderHome(){
