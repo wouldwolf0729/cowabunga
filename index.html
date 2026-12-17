@@ -455,6 +455,31 @@ grid-template-areas:"players center" "players actions"}}
 .t-players{order:5;padding:9px;grid-template-columns:1fr 1fr}
 .t-hand .wavewrap{flex:0 1 132px}
 .t-hand .wavecard{width:100%}}
+
+/* ===== 手機版名字橫排：不被窄欄擠成一字一行 ===== */
+.t-pname,.player .nm,.pcard .nm,.t-pmeta,.player .meta,.pcard .meta{
+writing-mode:horizontal-tb;word-break:normal;overflow-wrap:break-word}
+.t-pname{min-width:0}
+.t-player .t-pinfo{min-width:0}
+@media(max-width:700px){
+/* 直式：一列一位玩家，名字有整列寬度橫排 */
+.t-players{grid-template-columns:minmax(0,1fr)}
+.t-player{align-items:center}
+.t-pname{font-size:1rem;line-height:1.45}
+.t-pmeta{font-size:.82rem}
+.score-pill{font-size:.84rem}
+.score-pill .lb{display:inline}
+/* 公開展示／準備室／結算的玩家列：名字先占整行，其餘資訊換到下一行，不擠名字 */
+.player .nm{flex:1 1 calc(100% - 34px);min-width:0;line-height:1.45}
+.player .meta{flex:0 1 auto;min-width:0}
+.player .grow{display:none}
+.pgrid{grid-template-columns:minmax(0,1fr)}
+.pcard .head{flex-wrap:wrap}
+.pcard .nm{flex:1 1 auto;min-width:0;line-height:1.45}}
+@media(orientation:landscape) and (max-height:500px) and (max-width:700px){
+/* 橫式矮螢幕寬度夠：兩欄並排，但每欄至少夠名字橫排，欄寬不足時自動一列一位 */
+.t-players{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.t-pname{font-size:.92rem}}
 </style>
 </head>
 <body>
