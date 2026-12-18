@@ -2123,5 +2123,34 @@ if(client.home.code){
   var ni=document.getElementById("joinNameInput");
   if(ni)ni.focus();}
 </script>
+<style>
+.full-rules-bottom{box-sizing:border-box;width:100%;max-width:100%;margin:24px 0 0;padding:16px 20px 32px;background:var(--panel,#ffffff);color:var(--ink,#111111);border-top:2px solid var(--line,#c8c8c8);line-height:1.7;font-size:1rem;overflow-wrap:anywhere;word-break:break-word}
+html[data-theme="dark"] .full-rules-bottom{background:var(--panel,#111111);color:var(--ink,#ffffff)}
+.full-rules-bottom summary{cursor:pointer;font-weight:700;font-size:1.1rem;padding:10px 4px;color:inherit}
+.full-rules-bottom h3{margin:20px 0 6px;font-size:1.05rem;color:inherit}
+.full-rules-bottom p,.full-rules-bottom li{color:inherit}
+.full-rules-bottom ul,.full-rules-bottom ol{margin:6px 0 10px;padding-left:1.4em}
+.full-rules-bottom table{box-sizing:border-box;width:100%;max-width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:.95rem}
+.full-rules-bottom th,.full-rules-bottom td{border:1px solid var(--line,#c8c8c8);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+@media (max-width:640px){.full-rules-bottom{padding:14px 14px 28px;font-size:.97rem}.full-rules-bottom table{font-size:.88rem}.full-rules-bottom th,.full-rules-bottom td{padding:5px 6px}}
+</style>
+<details class="full-rules-bottom"><summary>完整規則（點開／收合）</summary><h2>狂牛衝浪完整規則</h2>
+<h3>人數與目標</h3><p>2～5 人。讓浪高避開別人隱藏的障礙牌，遊戲結束時落水（衝浪失敗）標記最少者獲勝。</p>
+<h3>配件與設置</h3><ul>
+<li>海浪牌 58 張（0×8、1～7 各 6、8 與 9 各 4）；障礙牌 21 張（10～30 每個數字各 1 張）；方向牌（上升／下降）。</li>
+<li>每人秘密拿 3 張海浪手牌。</li>
+<li>起始障礙牌：2～3 人每人 2 張、4～5 人每人 1 張，<b>先公開給所有人看過再收回</b>（這是記憶遊戲的核心，請記住別人的數字）。</li>
+<li>翻開 1 張海浪牌（0～9）為起始浪高，方向為上升，起始玩家隨機（網頁版假設），順時針輪流。</li></ul>
+<h3>流程</h3><ol>
+<li><b>你的回合：</b>打出 1 張海浪牌並宣佈新浪高：方向上升就加、下降就減（打出 0 浪高不變）。然後補抽海浪牌回 3 張，換下一位。</li>
+<li><b>撞上障礙：</b>新浪高恰好等於<b>另一位玩家</b>手中的障礙牌時，該玩家大喊「Cowabunga!」，出牌者拿 1 個落水標記。<b>中的障礙牌不翻開、留在持有者手上</b>，之後浪高再等於同一個數字（出牌者不是持有者本人）還會再中、再落水，可以重複多次。等於<b>自己</b>的障礙牌則安全；沒人持有（還在牌堆）也安全。</li>
+<li><b>方向翻轉：</b>加完浪高超過 30，或減完低於 10，方向立即翻轉，之後從越界的總數繼續加減（不重置，例如 33 之後開始往下減）。同時<b>上一位玩家</b>秘密抽 1 張新障礙牌（不公開，只有持有者知道）；造成翻轉的人不抽牌、不拿落水標記。恰好 30 或 10 不翻轉，但仍檢查障礙命中。</li>
+<li><b>海浪牌堆抽完：</b>把已打出的海浪牌（保留最上面一張）洗勻成新抽牌堆（網頁版假設）。</li></ol>
+<h3>勝負</h3><p>有人拿到第 4 個落水標記，或障礙牌堆最後一張被抽走，立即結束並公開所有人的障礙牌。落水標記最少者勝；平手比障礙牌總張數（全部都在手上）較多者勝；再平手並列獲勝。</p>
+<h3>網頁版假設與操作</h3><ul>
+<li>起始玩家隨機、海浪棄牌洗回方式為網頁版假設（見上）。</li>
+<li>機器人難度簡單／中等（預設）／困難／專家：簡單幾乎不記公開展示與命中喊出的障礙牌、出牌大多隨機；中等記得一部分、時間越久越可能忘記；困難記住大部分並會陷害下家；專家完整記憶公開展示與命中過的障礙、推測秘密障礙範圍並精算方向翻轉時機。命中時機器人會得知該數字屬於持有者並避開（不完美記憶、會忘），不會把命中的數字當成失效——因為障礙牌不翻開、可重複撞。機器人只用公開資訊，不偷看秘密障礙牌。速度超慢／慢／中／快（預設中）。</li>
+<li>切到背景不會顯示斷線或被踢，回前景自動同步；房主斷線由最早加入的真人接手主持，遊戲繼續。私人筆記只有自己看得到，下一局自動清除；點手牌說明或障礙牌數字可看效果。</li></ul>
+</details>
 </body>
 </html>
