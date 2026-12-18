@@ -642,6 +642,106 @@ grid-template-areas:"players center actions";gap:7px;padding:8px}
 .t-hand .hand{padding-top:6px}
 .t-hand .wavecard{padding:6px 3px}
 .t-hand .wavecard .num{font-size:1.55rem}}
+
+/* ===== 手機直式 BGA 式牌桌：頂薄玩家列／薄提示／中央海浪滿寬／底部手牌＋行動小藥丸 =====
+   像 BGA 手機版：所有玩家縮成上方一排小面板，中央棋盤（海浪）占滿寬度，
+   自己的手牌在最下方，聊天／筆記／紀錄排在牌桌下方。電腦版不變。 */
+@media(max-width:700px){
+.wrap{padding:4px 4px 32px}
+.theme-bar{margin-bottom:4px}
+.table{display:flex;flex-direction:column;border-radius:12px}
+.t-main{display:contents}
+/* 薄提示列：回合＋標題＋說明＋上一位行動，壓成一條 */
+.t-status{order:1;flex-wrap:nowrap;gap:6px;padding:6px 8px}
+.t-turn{padding:3px 7px;border-radius:9px}
+.t-turn .lb{font-size:.58rem;letter-spacing:.12em}
+.t-turn .n{font-size:1rem}
+.t-title{font-size:.95rem;line-height:1.3}
+.t-instr{font-size:.74rem;line-height:1.45;padding:4px 8px;border-radius:9px;margin-top:3px}
+.last-action{flex-direction:row;gap:6px;padding:4px 7px;margin-top:4px;font-size:.72rem;border-radius:9px}
+.last-action .la-label{font-size:.64rem;padding:0 6px}
+.t-room{gap:4px;margin-top:4px;font-size:.66rem}
+.t-room:not(:has(.copy-btn)){display:none}
+.t-room .roomcode{font-size:.8rem}
+.t-status .copy-btn{min-height:22px;padding:0 6px;font-size:.64rem}
+.t-status .top-actions{flex-direction:column;gap:3px}
+.t-status .mini-btn{min-height:22px;padding:0 6px;font-size:.64rem;white-space:nowrap}
+.table .err{order:2;margin:6px 6px 0!important}
+/* 頂部薄玩家列：全部玩家一排小面板（BGA 式），名字橫排 */
+.t-players{order:3;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+gap:4px;padding:6px 6px 0;min-width:0}
+.t-player{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:4px;row-gap:1px;
+align-items:center;padding:5px 5px 4px;border-radius:10px;min-width:0}
+.t-pinfo{display:contents}
+.avatar{width:22px;height:22px;font-size:.78rem;border-width:2px}
+.score-pill{grid-column:2;justify-self:start;font-size:.66rem;padding:0 6px;gap:3px}
+.score-pill .lb{display:none}
+.t-pname{grid-column:1/-1;font-size:.76rem;line-height:1.3;margin-top:2px;
+writing-mode:horizontal-tb;word-break:normal;overflow-wrap:break-word}
+.t-pname .bot-suffix,.t-pname .me-suffix,.t-pname .badge{display:none}
+.t-player.turn{box-shadow:0 0 0 2px var(--sand)}
+.t-pmeta{grid-column:1/-1;font-size:.62rem;line-height:1.35;white-space:nowrap}
+.cardbacks{display:none}
+/* 中央海浪：滿寬主棋盤 */
+.t-center{order:4;display:flex;flex-direction:column;gap:6px;padding:6px 6px 0;min-width:0}
+.msg-bubble{font-size:.76rem;line-height:1.45;padding:6px 9px;border-radius:10px}
+.t-center .sea{padding:10px 10px 9px;border-radius:12px}
+.sea .lvl-row{gap:10px;flex-wrap:nowrap}
+.lvl-lbl{font-size:.62rem;letter-spacing:.18em}
+.lvl-num{font-size:2.5rem}
+.dir{font-size:.8rem;padding:5px 10px}
+.sea .cow{width:66px}
+.gauge{height:16px;margin-top:9px}
+.gauge .mark{height:24px;top:-4px}
+.gauge-lbl{font-size:.62rem}
+.deckline{gap:4px;margin-top:7px}
+.deckchip{font-size:.68rem;padding:3px 7px}
+.deckchip.recent{display:inline-block}
+.t-panel{padding:9px;border-radius:12px}
+.t-panel h2{font-size:.9rem}
+.t-panel .note{font-size:.76rem}
+.t-panel .player{padding:6px 8px;gap:6px;flex-wrap:nowrap;margin-top:6px}
+.t-panel .player .nm{font-size:.84rem;flex:0 1 auto;min-width:0}
+.t-panel .player .meta{font-size:.72rem;white-space:nowrap}
+.t-panel .player .grow{display:block;flex:1 1 auto}
+.t-panel .bigstart{margin-top:0;flex-wrap:nowrap}
+.t-panel .bigstart .chip{font-size:1rem;padding:5px 10px;min-height:38px}
+.result-row{font-size:.8rem;padding:8px}
+/* 底部：自己的手牌 */
+.t-hand{order:5;margin:6px 6px 0;padding:8px 9px 10px;border-radius:12px}
+.t-hand h2{font-size:.92rem}
+.t-hand .lbl2{font-size:.7rem;margin-top:5px}
+.t-hand .chips{margin-top:4px}
+.t-hand .hand{gap:8px;padding-top:7px;flex-wrap:nowrap}
+.t-hand .wavewrap{flex:1 1 0;min-width:0}
+.t-hand .wavecard{width:100%;min-width:0;max-width:none;padding:7px 3px;border-radius:12px}
+.t-hand .wavecard .kind{font-size:.6rem;letter-spacing:.14em}
+.t-hand .wavecard .num{font-size:1.75rem}
+.t-hand .wavecard .prev{font-size:.74rem}
+.t-hand .note{display:none}
+.info-btn{width:24px;height:24px;min-height:24px;font-size:.76rem;top:-7px;right:-4px}
+/* 行動小藥丸：手牌正下方一條，拇指好按 */
+.t-actions{order:6;display:flex;flex-direction:row;gap:6px;padding:6px}
+.pill-btn{flex:1 1 0;flex-direction:row;align-items:center;gap:8px;
+padding:7px 12px;border-radius:999px;min-height:48px}
+.pill-btn .ic{width:30px;height:30px;font-size:.95rem;border-radius:50%}
+.pill-btn .tt{font-size:.92rem}
+.pill-btn .ds{font-size:.72rem}
+/* 記憶／結算階段：行動藥丸放手牌上方，先確認再往下看 */
+.table.phase-show .t-actions,.table.phase-over .t-actions{order:5}
+.table.phase-show .t-hand{order:6;margin-bottom:6px}
+/* 聊天／筆記／紀錄在牌桌下方，間距壓小 */
+.card{margin-top:10px;padding:11px;border-radius:12px}
+.chat-list{max-height:200px}}
+@media(max-width:360px){
+.t-pname{font-size:.72rem}
+.t-pmeta{font-size:.58rem}
+.score-pill{font-size:.62rem;padding:0 4px}
+.lvl-num{font-size:2.2rem}
+.sea .cow{width:54px}
+.dir{font-size:.74rem;padding:4px 8px}
+.t-hand .wavecard .num{font-size:1.65rem}
+.pill-btn .tt{font-size:.86rem}}
 </style>
 </head>
 <body>
@@ -1867,7 +1967,7 @@ function renderGame(){
     title="記住起始障礙牌！";
     var waiting=v.players.filter(function(p){return !p.isBot&&p.connected&&!p.confirmedShow;})
       .map(function(p){return p.name;});
-    instr="所有人的起始障礙牌公開展示中，記好別人的數字後按右邊「我記住了」，全員確認後收回開打。"+
+    instr="所有人的起始障礙牌公開展示中，記好別人的數字後按「我記住了」，全員確認後收回開打。"+
       (waiting.length?"還在記："+waiting.join("、")+"。":"");
     if(me&&!me.confirmedShow)
       actions=actionPill("記","我記住了","收回障礙牌，開始衝浪","uiConfirmShow()",true,false);
@@ -1884,7 +1984,7 @@ function renderGame(){
         var nl=v.dir==="up"?v.level+v.myHand[sel]:v.level-v.myHand[sel];
         actions=actionPill("浪","打出海浪牌 "+v.myHand[sel],
           "浪高 "+v.level+" → "+nl+"，打出後補抽回 3 張","uiPlaySelected()",true,false);
-      }else actions=actionPill("選","先選一張手牌","點下方大張手牌，再按打出",null,false,true);
+      }else actions=actionPill("選","先選一張手牌","點手牌選一張，再按打出",null,false,true);
     }else{
       actions=actionPill("等","等待 "+(cur?cur.name:"？"),
         cur&&cur.isBot?"機器人思考中…":"對方出牌中，先想想障礙數字藏在哪",null,false,true);
@@ -1911,7 +2011,7 @@ function renderGame(){
     status+="・機器人難度："+diffLabel(v)+"・出牌速度："+speedLabel(v);
   var turnLb=v.phase==="show"?"階段":v.phase==="over"?"結算":"回合";
   var turnN=v.phase==="show"?"記憶":v.phase==="over"?"結束":String(v.turnCount+1);
-  var html='<div class="table"><div class="t-status">'+
+  var html='<div class="table phase-'+v.phase+'"><div class="t-status">'+
     '<div class="t-turn"><div class="lb">'+turnLb+'</div><div class="n">'+turnN+'</div></div>'+
     '<div class="t-status-main"><div class="t-title">'+title+'</div>'+
     '<div class="t-instr">'+instr+'</div>'+lastActionHTML(v)+
@@ -1977,7 +2077,7 @@ function renderGame(){
         html+='<button type="button" class="chip mine" onclick="uiObstacleInfo('+num+
           ')" aria-label="我的障礙牌 '+num+'，查看效果">'+num+'</button>';});
     else html+='<span class="small">目前沒有隱藏障礙牌</span>';
-    html+='</div><div class="lbl2">你的海浪手牌'+(myTurn2?"（點選一張，再按右邊大按鈕打出）":"")+'</div><div class="hand">';
+    html+='</div><div class="lbl2">你的海浪手牌'+(myTurn2?"（點選一張，再按打出按鈕）":"")+'</div><div class="hand">';
     v.myHand.forEach(function(card,i){
       var nl=v.dir==="up"?v.level+card:v.level-card;
       var tag="";
