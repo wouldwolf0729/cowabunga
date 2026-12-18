@@ -520,6 +520,128 @@ outline:3px solid var(--teal);outline-offset:2px}
 @media(orientation:landscape) and (max-height:500px){
 .last-action{margin-top:7px;padding:7px 10px;font-size:.9rem}
 .chat-list{max-height:180px}}
+
+/* ===== 手機版＝縮小版電腦牌桌：左玩家列／中央海浪／右行動欄／底部手牌同屏 ===== */
+@media(max-width:700px){
+.wrap{padding:6px 6px 36px}
+.table{display:block}
+.t-status{flex-wrap:nowrap;gap:7px;padding:8px}
+.t-turn{padding:4px 7px;border-radius:10px}
+.t-turn .lb{font-size:.6rem;letter-spacing:.14em}
+.t-turn .n{font-size:1.05rem}
+.t-title{font-size:.98rem}
+.t-instr{font-size:.78rem;line-height:1.5;padding:5px 8px;border-radius:10px;margin-top:4px}
+.last-action{flex-direction:row;gap:6px;padding:6px 8px;margin-top:6px;font-size:.78rem}
+.last-action .la-label{font-size:.66rem;padding:1px 7px}
+.t-room{gap:5px;margin-top:6px;font-size:.7rem}
+.t-room .roomcode{font-size:.86rem}
+.t-status .copy-btn{min-height:24px;padding:1px 6px;font-size:.66rem}
+.t-status .top-actions{flex-direction:column;gap:4px}
+.t-status .mini-btn{min-height:24px;padding:1px 6px;font-size:.66rem;white-space:nowrap}
+.t-main{display:grid;grid-template-columns:minmax(0,29%) minmax(0,1fr) minmax(0,26%);
+grid-template-areas:"players center actions";gap:6px;padding:7px;align-items:start}
+.t-players{display:flex;flex-direction:column;gap:6px;padding:0;min-width:0}
+.t-player{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:5px;row-gap:2px;
+align-items:center;padding:6px;border-radius:12px}
+.t-pinfo{display:contents}
+.avatar{width:28px;height:28px;font-size:.9rem;border-width:2px}
+.score-pill{grid-column:2;justify-self:start;font-size:.72rem;padding:1px 7px;gap:4px}
+.score-pill .lb{display:none}
+.t-pname{grid-column:1/-1;font-size:.82rem;line-height:1.35;margin-top:2px}
+.t-pname .bot-suffix{display:none}
+.t-pname .badge{font-size:.6rem;padding:0 5px;margin-left:2px}
+.t-pmeta{grid-column:1/-1;font-size:.68rem;line-height:1.4}
+.cardbacks i{width:8px;height:12px}
+.t-center{gap:7px;padding:0;min-width:0}
+.msg-bubble{font-size:.78rem;line-height:1.5;padding:7px 9px;border-radius:12px}
+.t-center .sea{padding:9px 8px;border-radius:14px}
+.sea .lvl-row{gap:8px}
+.lvl-lbl{font-size:.6rem;letter-spacing:.16em}
+.lvl-num{font-size:2rem}
+.dir{font-size:.72rem;padding:4px 8px}
+.sea .cow{width:52px}
+.gauge{height:14px;margin-top:9px}
+.gauge .mark{height:22px;top:-4px}
+.gauge-lbl{font-size:.56rem}
+.deckline{gap:5px;margin-top:8px}
+.deckchip{font-size:.68rem;padding:4px 7px}
+.t-panel{padding:9px;border-radius:13px}
+.t-panel h2{font-size:.88rem}
+.t-panel .note{font-size:.76rem}
+.t-panel .player{padding:7px;gap:6px}
+.t-panel .player .nm{font-size:.82rem}
+.t-panel .player .meta{font-size:.72rem}
+.t-panel .bigstart .chip{font-size:1rem;padding:5px 10px;min-height:38px}
+.result-row{font-size:.8rem;padding:8px}
+.t-actions{gap:7px;padding:0;min-width:0}
+.pill-btn{flex-direction:column;align-items:flex-start;gap:5px;padding:9px 8px;
+border-radius:18px;min-height:0}
+.pill-btn .ic{width:30px;height:30px;font-size:.95rem;border-radius:9px}
+.pill-btn .tt{font-size:.86rem}
+.pill-btn .ds{font-size:.72rem}
+.t-hand{margin:0 7px 7px;padding:10px 9px 12px;border-radius:15px}
+.t-hand h2{font-size:.98rem}
+.t-hand .lbl2{font-size:.74rem}
+.t-hand .hand{gap:8px;padding-top:8px}
+.t-hand .wavewrap{flex:1 1 0;min-width:0}
+.t-hand .wavecard{width:100%;min-width:0;max-width:none;padding:7px 3px;border-radius:13px}
+.t-hand .wavecard .kind{font-size:.6rem;letter-spacing:.14em}
+.t-hand .wavecard .num{font-size:1.7rem}
+.t-hand .wavecard .prev{font-size:.72rem}
+.t-hand .note{display:none}
+.info-btn{width:24px;height:24px;min-height:24px;font-size:.76rem;top:-7px;right:-5px}}
+@media(max-width:360px){
+.t-main{grid-template-columns:minmax(0,28%) minmax(0,1fr) minmax(0,25%);gap:5px;padding:6px}
+.t-pname{font-size:.78rem}
+.pill-btn .tt{font-size:.8rem}
+.t-title{font-size:.92rem}}
+/* 手機橫式同樣維持電腦牌桌三欄，不上下堆疊 */
+@media(orientation:landscape) and (max-height:500px) and (min-width:701px) and (max-width:859px){
+.t-main{grid-template-columns:196px minmax(0,1fr) 204px;
+grid-template-areas:"players center actions"}
+.t-players{display:flex;flex-direction:column}}
+@media(orientation:landscape) and (max-height:500px) and (max-width:700px){
+.table{display:block}
+.t-main{display:grid;grid-template-columns:minmax(0,27%) minmax(0,1fr) minmax(0,24%);
+grid-template-areas:"players center actions";gap:7px;padding:8px}
+.t-players{display:flex;flex-direction:column;gap:6px;padding:0}
+.t-player{flex-direction:row;align-items:center;padding:6px 7px}
+.t-center{padding:0}
+.t-actions{padding:0}
+.pill-btn{flex-direction:row;align-items:center;padding:8px 10px}
+.t-hand{margin:0 8px 8px}
+.t-hand .wavewrap{flex:0 1 118px}}
+/* 手機同屏打牌：再壓縮頂部／玩家卡／海浪區高度，手牌進同一屏 */
+@media(max-width:700px){
+.theme-bar{margin-bottom:6px}
+.theme-toggle button{min-height:28px;padding:3px 11px;font-size:.8rem}
+.t-status{padding:7px 8px}
+.t-instr{font-size:.76rem;line-height:1.45}
+.last-action{font-size:.74rem;padding:5px 7px}
+.t-room{margin-top:5px}
+.t-status-info{display:none}
+.t-main{padding:6px}
+.t-player{padding:5px 6px;row-gap:1px}
+.avatar{width:24px;height:24px;font-size:.8rem}
+.score-pill{font-size:.68rem;padding:0 6px}
+.t-pname{font-size:.8rem}
+.t-pname .me-suffix{display:none}
+.t-pname .badge{font-size:.58rem;padding:0 4px}
+.t-pmeta{font-size:.64rem}
+.msg-bubble{font-size:.76rem;padding:6px 8px}
+.t-center .sea{padding:8px}
+.lvl-num{font-size:1.8rem}
+.sea .cow{width:44px}
+.gauge{margin-top:7px}
+.deckline{gap:4px;margin-top:6px}
+.deckchip{font-size:.64rem;padding:3px 6px}
+.deckchip.recent{display:none}
+.t-hand{padding:8px 9px 10px}
+.t-hand h2{font-size:.94rem}
+.t-hand .lbl2{font-size:.7rem;margin-top:6px}
+.t-hand .hand{padding-top:6px}
+.t-hand .wavecard{padding:6px 3px}
+.t-hand .wavecard .num{font-size:1.55rem}}
 </style>
 </head>
 <body>
@@ -561,10 +683,10 @@ var DIFFS=[{id:"easy",label:"簡單",desc:"幾乎不記開局公開展示、命�
 function diffOf(id){for(var i=0;i<DIFFS.length;i++)if(DIFFS[i].id===id)return DIFFS[i];return DIFFS[1];}
 function diffLabel(v){return diffOf(v&&v.settings?v.settings.botDifficulty:"normal").label;}
 var PUBLIC_GAME_URL="https://wouldwolf0729.github.io/cowabunga/";
-var SPEEDS=[{id:"xslow",label:"超慢",factor:6,desc:"機器人想最久，出牌間隔最長，適合慢慢看清每一步。"},
+var SPEEDS=[{id:"xslow",label:"超慢",factor:6,desc:"機器人非常慢慢想，出牌間隔最長，適合慢慢記障礙數字。"},
 {id:"slow",label:"慢",factor:4,desc:"機器人慢慢想，出牌間隔較長。"},
-{id:"normal",label:"中",factor:2,desc:"機器人出牌間隔約 1.9～3.4 秒（預設）。"},
-{id:"fast",label:"快",factor:1,desc:"機器人快速出牌，節奏明快。"}];
+{id:"normal",label:"中",factor:2,desc:"機器人出牌間隔適中（預設）。"},
+{id:"fast",label:"快",factor:1,desc:"機器人快速出牌，出牌間隔最短。"}];
 function speedOf(id){for(var i=0;i<SPEEDS.length;i++)if(SPEEDS[i].id===id)return SPEEDS[i];return SPEEDS[2];}
 function speedLabel(v){return speedOf(v&&v.settings?v.settings.botSpeed:"normal").label;}
 function hasBotsView(v){if(!v)return false;
@@ -1399,7 +1521,7 @@ function rulesHTML(v){
   '<li><b>海浪牌堆抽完：</b>把已打出的海浪牌（保留最上面一張）洗勻成新抽牌堆（網頁版假設）。</li>'+
   '<li><b>遊戲結束：</b>有人拿到第 4 個落水標記，或障礙牌堆最後一張被抽走，立即結束並公開所有人的障礙牌。落水標記最少者勝；平手比障礙牌總張數（全部都在手上）較多者勝；再平手並列獲勝。</li>'+
   (showBot?'<li><b>機器人難度（簡單／中等／困難／專家，預設中等）：</b>簡單幾乎不記公開展示與命中喊出的障礙牌、出牌大多隨機；中等記得一部分、時間越久越可能忘記；困難記住大部分並會陷害下家；專家完整記憶公開展示與命中過的障礙、推測秘密障礙範圍並精算方向翻轉時機。命中時機器人會得知該數字屬於持有者並避開（不完美記憶、會忘），不會把命中的數字當成失效。機器人只用公開資訊，不會偷看任何人的秘密障礙牌。</li>'+
-  '<li><b>機器人出牌速度：</b>超慢／慢／中（預設）／快，快速單人與準備室可選；房主更改會重置全員準備。</li>':"")+
+  '<li><b>機器人出牌速度：</b>超慢／慢／中／快（預設中），快速單人與準備室可選；房主更改會重置全員準備。</li>':"")+
   '<li><b>連線：</b>切到背景或其他分頁不會顯示斷線、也不會被踢出，回前景自動同步最新狀態。房主斷線或離開時，由最早加入的真人接手主持，遊戲繼續，其他玩家不用重新加入。房間碼旁可複製房間碼或邀請連結。私人筆記只有自己看得到，下一局自動清除。點手牌右上角的 ⓘ 或障礙牌數字可看效果說明。</li>'+
   '</ul></details>';}
 function renderHome(){
@@ -1673,7 +1795,7 @@ function seaHTML(v){
     '<span class="deckchip">中央牌堆頂：海浪牌 '+(v.discardTop===null?"—":v.discardTop)+'</span>'+
     '<span class="deckchip">海浪牌堆剩 '+v.waveDeckCount+' 張</span>'+
     '<span class="deckchip">障礙牌堆剩 '+v.obstacleDeckCount+' 張</span>'+
-    (v.discardRecent.length?'<span class="deckchip">最近打出：'+v.discardRecent.join("、")+'</span>':"")+
+    (v.discardRecent.length?'<span class="deckchip recent">最近打出：'+v.discardRecent.join("、")+'</span>':"")+
     '</div></div>';
   if(v.lastEvent){
     var isNew=v.lastEvent.id!==client.seenEventId;
@@ -1706,10 +1828,10 @@ function tablePlayerHTML(v,p){
   var first=String(p.name||"?").charAt(0);
   return '<div class="t-player'+(me?" me":"")+(turn?" turn":"")+'">'+
     '<span class="avatar" style="background:'+p.color+'" aria-hidden="true">'+esc(first)+'</span>'+
-    '<span class="t-pinfo"><span class="score-pill"><span class="lb">落水</span>'+p.wipeouts+
+    '<span class="t-pinfo"><span class="score-pill" title="落水標記｜障礙牌張數"><span class="lb">落水</span>'+p.wipeouts+
     '<span class="sep">|</span><span class="lb">障礙</span>'+p.obstacleCount+'</span>'+
-    '<div class="t-pname">'+esc(p.name)+(me?"（你）":"")+
-    (p.isBot?"（機器人・"+diffLabel(v)+"）":"")+(turn?' <span class="badge turnb">出牌中</span>':"")+'</div>'+
+    '<div class="t-pname">'+esc(p.name)+(me?'<span class="me-suffix">（你）</span>':"")+
+    (p.isBot?'<span class="bot-suffix">（機器人・'+diffLabel(v)+'）</span>':"")+(turn?' <span class="badge turnb">出牌中</span>':"")+'</div>'+
     '<div class="t-pmeta">'+connHTML(p)+' <span class="cardbacks" aria-hidden="true"><i></i><i></i><i></i></span> ×'+p.handCount+'</div></span></div>';}
 function seaBoardHTML(v){
   var up=v.dir==="up";
@@ -1724,10 +1846,12 @@ function seaBoardHTML(v){
     '<span class="deckchip">中央牌堆頂：海浪牌 '+(v.discardTop===null?"—":v.discardTop)+'</span>'+
     '<span class="deckchip">海浪牌堆剩 '+v.waveDeckCount+' 張</span>'+
     '<span class="deckchip">障礙牌堆剩 '+v.obstacleDeckCount+' 張</span>'+
-    (v.discardRecent.length?'<span class="deckchip">最近打出：'+v.discardRecent.join("、")+'</span>':"")+
+    (v.discardRecent.length?'<span class="deckchip recent">最近打出：'+v.discardRecent.join("、")+'</span>':"")+
     '</div></div>';}
 function renderGame(){
   var v=client.view,me=meOf(v),isHost=client.mode==="host";
+  if(client.ui.lastPhase!==v.phase){client.ui.lastPhase=v.phase;
+    try{window.scrollTo(0,0);}catch(e){}}
   var turnKey=v.turnCount+"-"+(v.turnSeatId||"")+"-"+v.phase;
   if(client.ui.turnKey!==turnKey){client.ui.turnKey=turnKey;client.ui.selIdx=null;}
   var evNew=false;
@@ -1794,7 +1918,7 @@ function renderGame(){
     '<div class="t-room"><span>房間碼</span><span class="roomcode">'+esc(client.code)+'</span>'+
     (client.solo?"":'<button type="button" class="copy-btn" onclick="uiCopyCode()">複製房間碼</button>'+
       '<button type="button" class="copy-btn" onclick="uiCopyLink()">複製邀請連結</button>')+
-    '<span>'+status+'</span></div>'+
+    '<span class="t-status-info">'+status+'</span></div>'+
     (client.migrating?'<div class="migrate-note">連線恢復中：房主可能已離線，正在由最早加入的玩家接手主持，請不要關閉頁面，遊戲會繼續。</div>':"")+
     (!client.migrating&&client.notice?'<div class="migrate-note">'+esc(client.notice)+'</div>':"")+
     '</div>'+topActionsHTML(v)+'</div>';
