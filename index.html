@@ -810,7 +810,7 @@ function log(G,msg){G.log.unshift(msg);if(G.log.length>90)G.log.length=90;}
 function playerById(G,id){for(var i=0;i<G.players.length;i++)if(G.players[i].seatId===id)return G.players[i];return null;}
 function humans(G){return G.players.filter(function(p){return !p.isBot;});}
 function humanSlots(G){return G.settings.playerCount-G.settings.botCount;}
-function botLike(p){return p&&(p.isBot||!p.connected);}
+function botLike(p){return !!(p&&p.isBot);} /* 斷線真人不代打，等本人重連或房主踢出 */
 function currentPlayer(G){return G.players[G.turnIdx]||null;}
 
 /* ---------- 房主端 ---------- */
@@ -893,14 +893,72 @@ function hostOnConnection(conn){
     else if(data.t==="chat"&&conn._seatId)hostHandleChat(conn._seatId,data.text,data.room);});
   conn.on("close",function(){if(conn._seatId)hostHandleDisconnect(conn._seatId,conn);});
   conn.on("error",function(){if(conn._seatId)hostHandleDisconnect(conn._seatId,conn);});}
+var seatDevices={};
+function deviceId(){
+  try{var k="bg-device-id",v=localStorage.getItem(k);
+    if(!v){v="d"+Math.random().toString(36).slice(2)+Date.now().toString(36);
+      localStorage.setItem(k,v);}
+    return v;}
+  catch(e){if(!client._deviceId)
+    client._deviceId="d"+Math.random().toString(36).slice(2)+Date.now().toString(36);
+    return client._deviceId;}}
+function joinProgressHTML(){
+  if(!client.joining)return "";
+  return '<div class="notice">正在加入房間 '+esc(client.code)+'（第 '+
+    (client.joinAttempt||1)+'／6 次嘗試）… '+
+    '<button type="button" class="btn" style="padding:2px 10px;font-size:13px;min-height:0" '+
+    'onclick="uiCancelJoin()">取消加入</button></div>';}
+function uiCancelJoin(){
+  if(!client.joining)return;
+  client.joinSeq=(client.joinSeq||0)+1;
+  if(client.joinRetryTimer){clearTimeout(client.joinRetryTimer);client.joinRetryTimer=null;}
+  client.joining=false;client.error="已取消加入。";
+  leaveToHome(true);client.error="已取消加入。";render();}
+function kickBtnHTML(p){
+  if(client.mode!=="host"||client.solo||!p||p.isBot||p.seatId===client.mySeatId)return "";
+  return ' <button type="button" class="btn" style="padding:1px 8px;font-size:12px;min-height:0;line-height:1.6" '+
+    'onclick="event.stopPropagation();uiKickPlayer(\''+p.seatId+'\')">踢出</button>';}
+function uiKickPlayer(seatId){
+  if(client.mode!=="host"||!host||client.solo)return;
+  var p=playerById(host,seatId);
+  if(!p||p.isBot||seatId===client.mySeatId)return;
+  uiConfirm("踢出玩家？","確定要把「"+p.name+"」踢出房間嗎？"+
+    (host.phase==="lobby"?"":"遊戲中他的座位將由機器人接手，讓牌局繼續。"),
+    "確定踢出",function(){hostKickPlayer(seatId);});}
+function hostKickPlayer(seatId){
+  if(client.mode!=="host"||!host||client.solo)return;
+  var p=playerById(host,seatId);
+  if(!p||p.isBot||seatId===client.mySeatId)return;
+  var conn=client.conns[seatId];
+  delete client.conns[seatId];delete seatDevices[seatId];
+  if(client.graceTimers[seatId]){clearTimeout(client.graceTimers[seatId]);delete client.graceTimers[seatId];}
+  if(conn){try{conn.send({t:"kicked",msg:"你已被房主踢出房間。"});}catch(e){}
+    setTimeout(function(){try{conn.close();}catch(e){}},350);}
+  if(host.phase==="lobby"){
+    host.players=host.players.filter(function(x){return x.seatId!==seatId;});
+    log(host,p.name+" 被房主踢出房間。");resetReady(host);
+  }else{
+    p.isBot=true;p.connected=false;p.ready=true;
+    log(host,p.name+" 被房主踢出房間，座位由機器人接手。");}
+  broadcast();if(host.phase==="show")checkShowDone();scheduleBots();}
 function hostHandleJoin(conn,data){
   var G=host,name=String(data.name||"").trim().slice(0,12)||"玩家",existing=null;
+  /* 同裝置（deviceId）優先接回原座位，即使舊連線看似還在；其次 seatId；
+     再其次同名且座位斷線/無連線；對局中同名一律接回，不拒同名。
+     準備室同名但不同裝置且對方連線中：不拒絕，另開一個同名座位。 */
   G.players.forEach(function(p){
     if(p.isBot)return;
-    if(data.seatId&&p.seatId===data.seatId)existing=p;
-    else if(!existing&&p.name===name&&(!p.connected||!client.conns[p.seatId]))existing=p;});
+    if(data.device&&seatDevices[p.seatId]===data.device)existing=p;});
+  if(!existing&&data.seatId)G.players.forEach(function(p){
+    if(!p.isBot&&p.seatId===data.seatId)existing=p;});
+  if(!existing)G.players.forEach(function(p){
+    if(!existing&&!p.isBot&&p.name===name&&
+       (!p.connected||!client.conns[p.seatId]||G.phase!=="lobby"))existing=p;});
   if(existing){
     var wasOff=!existing.connected;
+    if(data.device)seatDevices[existing.seatId]=data.device;
+    var oldConn=client.conns[existing.seatId];
+    if(oldConn&&oldConn!==conn){try{oldConn.close();}catch(e){}}
     if(client.graceTimers[existing.seatId]){
       clearTimeout(client.graceTimers[existing.seatId]);delete client.graceTimers[existing.seatId];}
     existing.connected=true;conn._seatId=existing.seatId;client.conns[existing.seatId]=conn;
@@ -911,19 +969,20 @@ function hostHandleJoin(conn,data){
   var seatId="s"+(G.players.length+1)+"-"+Math.floor(Math.random()*9999);
   var p=makePlayer(seatId,name,false,G.nextSeq++);G.players.push(p);
   conn._seatId=seatId;client.conns[seatId]=conn;
+  if(data.device)seatDevices[seatId]=data.device;
   log(G,name+" 加入了房間。");resetReady(G);broadcast();}
 function hostHandleDisconnect(seatId,conn){
   if(!host)return;var p=playerById(host,seatId);if(!p||p.isBot)return;
   if(client.conns[seatId]&&client.conns[seatId]!==conn)return;
   delete client.conns[seatId];
   if(!p.connected||client.graceTimers[seatId])return;
-  /* 寬限期：切到背景/其他分頁不顯示斷線、不踢人；真的離開超過寬限才託管 */
+  /* 寬限期：切到背景/其他分頁不顯示斷線、不踢人；真的離開超過寬限才標記斷線等待重連 */
   client.graceTimers[seatId]=setTimeout(function(){
     delete client.graceTimers[seatId];
     if(!host)return;var q=playerById(host,seatId);
     if(!q||client.conns[seatId])return;
     q.connected=false;
-    log(host,q.name+" 離線，由機器人暫時託管（用相同名字與房間碼可回座位）。");
+    log(host,q.name+" 離線，等待重連，不由機器人代打（用相同名字與房間碼可回座位）。");
     if(host.phase==="lobby")resetReady(host);
     if(host.phase==="show")checkShowDone();
     broadcast();scheduleBots();},25000);}
@@ -1035,7 +1094,7 @@ function startGame(){
     p.obstacles=G.obstacleDeck.splice(0,startObs);
     p.wipeouts=0;p.memory={};p.confirmedShow=p.isBot;
     G.startObstacles[p.seatId]=p.obstacles.slice();});
-  /* 機器人（與託管）記憶：依難度記住公開展示的起始障礙牌（不讀取任何秘密障礙） */
+  /* 機器人記憶：依難度記住公開展示的起始障礙牌（不讀取任何秘密障礙） */
   var retain={easy:0.1,normal:1,hard:0.92,expert:1}[G.settings.botDifficulty]||1;
   G.players.forEach(function(p){
     G.players.forEach(function(q){
@@ -1052,7 +1111,7 @@ function startGame(){
   broadcast();scheduleBots();}
 function checkShowDone(){
   var G=host;if(!G||G.phase!=="show")return false;
-  var done=G.players.every(function(p){return p.isBot||!p.connected||p.confirmedShow;});
+  var done=G.players.every(function(p){return p.isBot||p.confirmedShow;});
   if(!done)return false;
   G.phase="play";
   var cur=currentPlayer(G);
@@ -1114,7 +1173,7 @@ function doPlay(seatId,idx){
     if(holder){
       /* 命中的障礙牌不翻開、留在持有者手上，之後浪高再等於同數字還會再中 */
       p.wipeouts++;delete G.publicSafe[nl];
-      /* 命中事件是公開資訊：其他玩家（機器人／託管）依難度記住這個數字屬於持有者，之後避開；記憶不完美、會忘 */
+      /* 命中事件是公開資訊：其他玩家（機器人）依難度記住這個數字屬於持有者，之後避開；記憶不完美、會忘 */
       var hitRetain={easy:0.3,normal:0.9,hard:0.98,expert:1}[G.settings.botDifficulty]||0.9;
       G.players.forEach(function(q){
         if(q.seatId===holder.seatId){delete q.memory[nl];return;}
@@ -1183,7 +1242,7 @@ function hostHandleAction(seatId,a){
         G.players=G.players.filter(function(q){return q.seatId!==seatId;});
         delete client.conns[seatId];log(G,p.name+" 離開了房間。");
         resetReady(G);broadcast();
-      }else{p.connected=false;log(G,p.name+" 離開對局，由機器人託管。");
+      }else{p.connected=false;log(G,p.name+" 離開對局，等待重連，不由機器人代打。");
         if(G.phase==="show")checkShowDone();
         broadcast();scheduleBots();}
       break;}}
@@ -1321,6 +1380,7 @@ function attachGuestConn(conn){
     else if(data.t==="ping"){try{conn.send({t:"pong"});}catch(e){}}
     else if(data.t==="pong"){}
     else if(data.t==="hostLeaving")startMigration();
+    else if(data.t==="kicked"){client.intentionalLeave=true;client.error=data.msg||"你已被房主踢出房間。";leaveToHome(true);render();}
     else if(data.t==="reject"){client.error=data.msg;leaveToHome(true);render();}});
   conn.on("close",function(){
     if(client.mode!=="guest"||client.intentionalLeave||client.hostConn!==conn)return;
@@ -1334,12 +1394,15 @@ var joinTries=0;
 function guestJoinFailed(msg){
   /* 朋友首次加入失敗（房主剛切背景、房間碼還在重新登記）：自動重試約 5 次才顯示找不到房間 */
   if(client.mode!=="guest"||client.intentionalLeave||client.view||!client.joining)return;
+  if(client.joinRetryTimer)return; /* 重試只跑一條 */
   if(client._joinFailedPeer&&client._joinFailedPeer===client.peer)return;
   client._joinFailedPeer=client.peer;
-  if(joinTries<5){joinTries++;
+  if(joinTries<5){joinTries++;client.joinAttempt=joinTries+1;render();
     try{if(client.peer)client.peer.destroy();}catch(e){}
-    setTimeout(function(){
-      if(client.mode==="guest"&&client.joining&&!client.view&&!client.intentionalLeave)
+    var seq=client.joinSeq||0;
+    client.joinRetryTimer=setTimeout(function(){
+      client.joinRetryTimer=null;
+      if(seq===(client.joinSeq||0)&&client.mode==="guest"&&client.joining&&!client.view&&!client.intentionalLeave)
         joinAttempt(client.myName,client.code);},2500);
     return;}
   client.error=msg;leaveToHome(true);render();}
@@ -1347,19 +1410,23 @@ function joinRoom(name,code){
   if(typeof Peer==="undefined"){client.error="連線元件載入失敗，請檢查網路後重新整理。";render();return;}
   client.mode="guest";client.myName=name;client.code=code;client.error="";client.joining=true;
   client.intentionalLeave=false;client.migrating=false;client.notice="";
-  client.chatDraft="";client.chatStick=true;joinTries=0;render();
+  client.chatDraft="";client.chatStick=true;joinTries=0;client.joinAttempt=1;
+  client.joinSeq=(client.joinSeq||0)+1;
+  if(client.joinRetryTimer){clearTimeout(client.joinRetryTimer);client.joinRetryTimer=null;}
+  render();
   joinAttempt(name,code);}
 function joinAttempt(name,code){
+  var seq=client.joinSeq||0;
   var peer=new Peer(undefined,{pingInterval:3000});client.peer=peer;
   client._joinFailedPeer=null;
   var settled=false;
   peer.on("open",function(){
     var conn=peer.connect(PEER_PREFIX+code.toLowerCase(),{reliable:true});
     attachGuestConn(conn);
-    conn.on("open",function(){conn.send({t:"join",name:name});});
+    conn.on("open",function(){conn.send({t:"join",name:name,device:deviceId()});});
     conn.on("data",function(data){if(data&&data.t==="state")settled=true;});
     setTimeout(function(){
-      if(!settled&&client.peer===peer)
+      if(!settled&&client.peer===peer&&seq===(client.joinSeq||0))
         guestJoinFailed("找不到房間 "+code+"，請確認房間碼與房主頁面是否開啟。");
       },12000);});
   peer.on("disconnected",function(){try{peer.reconnect();}catch(e){}});
@@ -1469,7 +1536,7 @@ function attemptGuestReconnect(token,attempt,fallbackToClaim){
     var conn=peer.connect(PEER_PREFIX+client.code.toLowerCase(),{reliable:true});
     attachGuestConn(conn);
     conn.on("open",function(){
-      try{conn.send({t:"join",name:client.myName,seatId:client.mySeatId});}catch(e){}});
+      try{conn.send({t:"join",name:client.myName,seatId:client.mySeatId,device:deviceId()});}catch(e){}});
     conn.on("data",function(data){
       if(data&&data.t==="state")settled=true;});
     setTimeout(function(){if(!settled)fail();},4500);});
@@ -1626,7 +1693,7 @@ function askLeave(){
           try{client.conns[seatId].send({t:"hostLeaving"});}catch(e){}});
         setTimeout(function(){leaveToHome();render();},250);});
     return;}
-  uiConfirm("離開房間？","離開後可用相同名字與房間碼重新加入（對局中由機器人託管）。",
+  uiConfirm("離開房間？","離開後可用相同名字與房間碼重新加入（對局中等待重連，不由機器人代打）。",
     "確定離開",function(){
       client.intentionalLeave=true;
       sendAction({type:"leave"});
@@ -1681,7 +1748,7 @@ function renderHome(){
   var h=client.home;
   var html=bannerHTML();
   if(client.error)html+='<div class="err">'+esc(client.error)+'</div>';
-  if(client.joining)html+='<div class="notice">正在連線到房間 '+esc(client.code)+'…</div>';
+  html+=joinProgressHTML();
   html+='<div class="home-grid"><section class="card"><h2>開房間／單人測試</h2>'+
     '<label class="fld" for="nameInput">你的名字</label>'+
     '<input type="text" id="nameInput" maxlength="12" placeholder="例如：阿銘" value="'+esc(h.name)+'">'+
@@ -1741,7 +1808,7 @@ function meOf(v){for(var i=0;i<v.players.length;i++)if(v.players[i].seatId===v.m
 function connHTML(p){
   if(p.isBot)return '<span class="conn">機器人</span>';
   if(p.connected)return '<span class="conn"><i></i>連線中</span>';
-  return '<span class="conn off"><i></i>離線・機器人託管</span>';}
+  return '<span class="conn off"><i></i>離線・等待重連</span>';}
 function topActionsHTML(v){
   var btns="";
   if(client.mode==="host"&&!client.solo&&v.phase!=="lobby")
@@ -1821,7 +1888,7 @@ function uiChatSubmit(e){
     try{client.hostConn.send({t:"chat",room:client.code,text:text});}catch(err){
       client.chatDraft=text;if(input)input.value=text;}}
   var next=document.getElementById("chatInput");
-  if(next)next.focus();
+  if(next)next.focus({preventScroll:true});
   return false;}
 function setAppHTML(html){
   var ae=document.activeElement;
@@ -1836,14 +1903,14 @@ function setAppHTML(html){
     else if(oldScroll!==null)list.scrollTop=oldScroll;}
   if(focusId){
     var el=document.getElementById(focusId);
-    if(el){el.focus();try{el.setSelectionRange(selS,selE);}catch(e){}}}}
+    if(el){el.focus({preventScroll:true});try{el.setSelectionRange(selS,selE);}catch(e){}}}}
 function playerRowHTML(v,p,right){
   var me=p.seatId===v.mySeatId;
   return '<div class="player'+(me?" me":"")+'"><span class="dot" style="background:'+p.color+'"></span>'+
     '<span class="nm">'+esc(p.name)+(me?'<span class="badge">你</span>':"")+
     (p.isBot?'<span class="badge">機器人・'+diffLabel(v)+'</span>':"")+'</span>'+
     '<span class="meta">'+connHTML(p)+'</span>'+
-    '<span class="grow"></span><span class="meta"><b>'+right+'</b></span></div>';}
+    '<span class="grow"></span><span class="meta"><b>'+right+'</b></span>'+kickBtnHTML(p)+'</div>';}
 function renderLobby(){
   var v=client.view,s=v.settings,isHost=client.mode==="host",me=meOf(v);
   var hs=v.players.filter(function(p){return !p.isBot;}).length;
@@ -1985,7 +2052,7 @@ function tablePlayerHTML(v,p){
     '<span class="sep">|</span><span class="lb">障礙</span>'+p.obstacleCount+'</span>'+
     '<div class="t-pname">'+esc(p.name)+(me?'<span class="me-suffix">（你）</span>':"")+
     (p.isBot?'<span class="bot-suffix">（機器人・'+diffLabel(v)+'）</span>':"")+(turn?' <span class="badge turnb">出牌中</span>':"")+'</div>'+
-    '<div class="t-pmeta">'+connHTML(p)+' <span class="cardbacks" aria-hidden="true"><i></i><i></i><i></i></span> ×'+p.handCount+'</div></span></div>';}
+    '<div class="t-pmeta">'+connHTML(p)+' <span class="cardbacks" aria-hidden="true"><i></i><i></i><i></i></span> ×'+p.handCount+kickBtnHTML(p)+'</div></span></div>';}
 function seaBoardHTML(v){
   var up=v.dir==="up";
   var pct=clamp(v.level,0,40)/40*100;
@@ -2091,7 +2158,7 @@ function renderGame(){
         '<span class="dot" style="background:'+p.color+'"></span>'+
         '<span class="nm">'+esc(p.name)+(p.seatId===v.mySeatId?'<span class="badge">你</span>':"")+
         (p.isBot?'<span class="badge">機器人・'+diffLabel(v)+'</span>':"")+'</span>'+
-        '<span class="meta">'+(p.isBot||p.confirmedShow?"已記住":p.connected?"記憶中…":"離線・託管")+'</span>'+
+        '<span class="meta">'+(p.isBot||p.confirmedShow?"已記住":p.connected?"記憶中…":"離線・等待重連")+'</span>'+
         '<span class="grow"></span><span class="bigstart">';
       (p.startObstacles||[]).forEach(function(num){
         html+='<button type="button" class="chip '+(p.seatId===v.mySeatId?"mine":"obs")+
@@ -2174,7 +2241,7 @@ function render(){
 render();
 if(client.home.code){
   var ni=document.getElementById("joinNameInput");
-  if(ni)ni.focus();}
+  if(ni)ni.focus({preventScroll:true});}
 </script>
 <style>
 .full-rules-bottom{box-sizing:border-box;width:100%;max-width:100%;margin:24px 0 0;padding:16px 20px 32px;background:var(--panel,#ffffff);color:var(--ink,#111111);border-top:2px solid var(--line,#c8c8c8);line-height:1.7;font-size:1rem;overflow-wrap:anywhere;word-break:break-word}
@@ -2203,7 +2270,7 @@ html[data-theme="dark"] .full-rules-bottom{background:var(--panel,#111111);color
 <h3>網頁版假設與操作</h3><ul>
 <li>起始玩家隨機、海浪棄牌洗回方式為網頁版假設（見上）。</li>
 <li>機器人難度簡單／中等（預設）／困難／專家：簡單幾乎不記公開展示與命中喊出的障礙牌、出牌大多隨機；中等記得一部分、時間越久越可能忘記；困難記住大部分並會陷害下家；專家完整記憶公開展示與命中過的障礙、推測秘密障礙範圍並精算方向翻轉時機。命中時機器人會得知該數字屬於持有者並避開（不完美記憶、會忘），不會把命中的數字當成失效——因為障礙牌不翻開、可重複撞。機器人只用公開資訊，不偷看秘密障礙牌。速度超慢／慢／中／快（預設中）。</li>
-<li>切到背景不會顯示斷線或被踢，回前景自動同步；房主斷線由最早加入的真人接手主持，遊戲繼續。私人筆記只有自己看得到，下一局自動清除；點手牌說明或障礙牌數字可看效果。</li></ul>
+<li>切到背景不會顯示斷線或被踢，回前景自動同步；房主斷線由最早加入的真人接手主持，遊戲繼續。斷線玩家座位等待重連、不由機器人代打，同裝置同名字重新加入可立即接回本局；房主可在準備室或遊戲中按玩家旁「踢出」移出玩家（遊戲中座位由機器人接手）。私人筆記只有自己看得到，下一局自動清除；點手牌說明或障礙牌數字可看效果。</li></ul>
 </details>
 <!-- scroll-preserve-v1: 玩家列/手牌列等捲動位置在重繪後保留，不跳回原位 -->
 <script>
