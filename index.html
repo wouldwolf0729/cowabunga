@@ -806,7 +806,7 @@ var client={mode:null,myName:"",code:"",peer:null,hostConn:null,conns:{},mySeatI
   home:{count:4,name:"",code:"",difficulty:"normal",speed:"normal"},
   ui:{selIdx:null,turnKey:""}};
 var host=null,botTimer=null,countdownTimer=null,botToken=0,eventSeq=0,splashTimer=null;
-function log(G,msg){G.log.unshift(msg);if(G.log.length>90)G.log.length=90;}
+function log(G,msg){G.log=[msg];} /* 對局紀錄不累積歷史，只留最新一則，避免看紀錄推理 */
 function playerById(G,id){for(var i=0;i<G.players.length;i++)if(G.players[i].seatId===id)return G.players[i];return null;}
 function humans(G){return G.players.filter(function(p){return !p.isBot;});}
 function humanSlots(G){return G.settings.playerCount-G.settings.botCount;}
@@ -999,12 +999,12 @@ function viewFor(seatId){
       obstaclesPublic:over?p.obstacles.slice():null};}),
     level:G.level,dir:G.dir,waveDeckCount:G.waveDeck.length,
     discardTop:G.discard.length?G.discard[G.discard.length-1]:null,
-    discardRecent:G.discard.slice(-8),obstacleDeckCount:G.obstacleDeck.length,
+    discardRecent:G.discard.slice(-1),obstacleDeckCount:G.obstacleDeck.length,
     turnSeatId:(G.phase==="play"&&cur)?cur.seatId:null,turnCount:G.turnCount,
     lastEvent:G.lastEvent,lastAction:G.lastAction||null,
     chat:Array.isArray(G.chat)?G.chat.slice(-80):[],
     winners:G.winners,endReason:G.endReason,
-    countdown:G.countdown,log:G.log,
+    countdown:G.countdown,log:(G.lastAction&&G.lastAction.text)?[G.lastAction.text]:[],
     mySeatId:seatId,myHand:me?me.hand.slice():[],myObstacles:me?me.obstacles.slice():[]};}
 function cloneHost(){try{return JSON.parse(JSON.stringify(host));}catch(e){return null;}}
 /* 完整快照只給指定接手者（最早加入的在線真人），其他人只收到過濾後畫面，看不到隱藏牌 */
@@ -1190,13 +1190,13 @@ function doPlay(seatId,idx){
         " 的障礙牌，"+p.name+" 落水（第 "+p.wipeouts+" 個標記）；障礙牌不翻開、留在手上，之後還會再中。");
       if(p.wipeouts>=4)ended=p.name+" 拿到第 4 個落水標記";
     }else{
-      var own=p.obstacles.indexOf(nl)>=0;
       G.publicSafe[nl]=G.turnCount; /* 公開資訊：這個浪高剛被安全踩過 */
+      /* 踩到自己障礙牌與沒人持有都統一顯示「沒事發生」，不暴露是哪一種 */
       G.lastAction={seatId:p.seatId,name:p.name,kind:"safe",card:card,from:old,to:nl,turn:G.turnCount,
-        text:p.name+" 打出海浪牌 "+card+"，浪高 "+old+" → "+nl+"，安全通過。"};
+        text:p.name+" 打出海浪牌 "+card+"，浪高 "+old+" → "+nl+"，沒事發生。"};
       G.lastEvent={id:++eventSeq,kind:"safe",
-        text:p.name+" 打出 "+card+"，浪高 "+old+" → "+nl+(own?"，正好是自己的障礙牌，安全通過！":"，安全通過。")};
-      log(G,p.name+" 打出海浪牌 "+card+"，浪高 "+old+" → "+nl+"，安全。");
+        text:p.name+" 打出 "+card+"，浪高 "+old+" → "+nl+"，沒事發生。"};
+      log(G,p.name+" 打出海浪牌 "+card+"，浪高 "+old+" → "+nl+"，沒事發生。");
     }
   }
   while(p.hand.length<3){var d=drawWave(G);if(d===null)break;p.hand.push(d);}
@@ -2224,7 +2224,8 @@ function renderGame(){
     'placeholder="在這裡打你的筆記，例如：哞哞 14、浪花 22…" '+
     'oninput="client.note=this.value">'+esc(client.note)+'</textarea></section>';
   html+='<section class="card"><h2>對局紀錄</h2><div class="log">';
-  v.log.forEach(function(line){html+='<div>'+esc(line)+'</div>';});
+  /* 只顯示上一位玩家行動，不累積歷史 */
+  html+='<div>'+esc((v.lastAction&&v.lastAction.text)?v.lastAction.text:"尚未有人出牌。")+'</div>';
   html+='</div></section>';
   html+='<section class="card">'+rulesHTML(v)+'</section>';
   setAppHTML(html);}
